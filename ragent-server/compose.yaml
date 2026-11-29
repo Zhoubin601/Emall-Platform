@@ -1,0 +1,140 @@
+# RocketMQ services adapted from nageoffer/ragent (Apache-2.0), resources/docker/rocketmq-stack-5.2.0.compose.yaml.
+name: ragent-server
+
+services:
+  postgres:
+    container_name: ragent-postgres
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ragent
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${RAGENT_POSTGRES_PASSWORD:?set RAGENT_POSTGRES_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./resources/database/schema_pg.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./resources/database/init_data_pg.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    configs:
+      - source: init-mcp-db
+        target: /docker-entrypoint-initdb.d/03-create-mcp-db.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ragent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    container_name: ragent-redis
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: "${RAGENT_REDIS_PASSWORD:?set RAGENT_REDIS_PASSWORD in .env}"
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  rustfs:
+    container_name: ragent-rustfs
+    image: rustfs/rustfs:1.0.0-alpha.72
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: "${RAGENT_RUSTFS_ACCESS_KEY:?set RAGENT_RUSTFS_ACCESS_KEY in .env}"
+      RUSTFS_SECRET_KEY: "${RAGENT_RUSTFS_SECRET_KEY:?set RAGENT_RUSTFS_SECRET_KEY in .env}"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  rmqnamesrv:
+    container_name: ragent-rmqnamesrv
+    image: apache/rocketmq:5.2.0
+    restart: unless-stopped
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx400m"
+    command: ["sh", "mqnamesrv"]
+    ports:
+      - "127.0.0.1:9876:9876"
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q 'The Name Server boot success' /home/rocketmq/logs/rocketmqlogs/namesrv.log"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rmqbroker:
+    container_name: ragent-rmqbroker
+    image: apache/rocketmq:5.2.0
+    restart: unless-stopped
+    environment:
+      NAMESRV_ADDR: "rmqnamesrv:9876"
+      JAVA_OPT_EXT: "-Xms512m -Xmx512m"
+    command:
+      - sh
+      - -ec
+      - |
+        cat > /home/rocketmq/rocketmq-5.2.0/conf/broker.conf <<'EOF'
+        brokerClusterName=DefaultCluster
+        brokerName=broker-a
+        brokerId=0
+        deleteWhen=04
+        fileReservedTime=48
+        brokerRole=ASYNC_MASTER
+        flushDiskType=ASYNC_FLUSH
+        brokerIP1=127.0.0.1
+        timerMaxDelaySec=31622400
+        EOF
+        exec sh mqbroker --enable-proxy -c /home/rocketmq/rocketmq-5.2.0/conf/broker.conf
+    ports:
+      - "127.0.0.1:10909:10909"
+      - "127.0.0.1:10911:10911"
+      - "127.0.0.1:10912:10912"
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      rmqnamesrv:
+        condition: service_healthy
+
+  dashboard:
+    container_name: ragent-dashboard
+    image: apacherocketmq/rocketmq-dashboard:2.1.0
+    restart: unless-stopped
+    network_mode: "service:rmqbroker"
+    environment:
+      JAVA_OPTS: >-
+        -Xms256m -Xmx512m
+        -XX:MaxMetaspaceSize=256m
+        -Drocketmq.config.enableDashBoardCollect=false
+        -Drocketmq.namesrv.addr=rmqnamesrv:9876
+        -Dserver.port=8082
+    depends_on:
+      rmqbroker:
+        condition: service_started
+
+configs:
+  init-mcp-db:
+    content: |
+      CREATE DATABASE ragent_bit;
+
+volumes:
+  postgres-data:
+  redis-data:
+  rustfs-data:
