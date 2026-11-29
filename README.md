@@ -3,7 +3,7 @@
 [![CI](https://github.com/Zhoubin601/Emall-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Zhoubin601/Emall-Platform/actions/workflows/ci.yml)
 [![Security](https://github.com/Zhoubin601/Emall-Platform/actions/workflows/security.yml/badge.svg)](https://github.com/Zhoubin601/Emall-Platform/actions/workflows/security.yml)
 
-[📄 全业务功能与架构实践总结报告](PROJECT_PRACTICE_SUMMARY.md) | [🧪 自动化测试说明](TESTING.md)
+[📄 全业务功能与架构实践总结报告](docs/PROJECT_PRACTICE_SUMMARY.md) | [🧪 自动化测试说明](docs/TESTING.md) | [项目文档](docs/)
 
 **E-MALL** 是一个基于现代化技术栈自主构建的企业级 B2C 全栈电商平台，包含**前台买家商城 (`emall-client`)**、**中后台运营管理系统 (`emall-admin`)** 以及 **Spring Boot 核心业务服务端 (`mall-backend`)**。项目采用前后端分离架构，提供从商品浏览、多规格 SKU 选购、限时秒杀、购物车结算、订单履约与售后退款，到买家秀评价、实时在线客服及全域数据大屏的完整电商闭环。
 
@@ -59,7 +59,7 @@
 ### 🧪 自动化测试与联调工具
 - **单元测试**: Vitest (`emall-client` & `emall-admin`) + JUnit 5 (`mall-backend`)
 - **端到端测试**: Playwright Chromium 真实浏览器冒烟测试 (`e2e/`)
-- **轻量联调**: 内置零依赖 Node.js 接口模拟服务 (`mock-server.js`) 与内存级 RESP 协议模拟服务 (`redis-mock.js`)
+- **轻量联调**: 内置零依赖 Node.js 接口模拟服务 (`scripts/mock-server.js`) 与内存级 RESP 协议模拟服务 (`scripts/redis-mock.js`)
 
 ---
 
@@ -86,12 +86,18 @@ Emall-Platform/
 │   ├── src/test/java/           # 单元测试与 Testcontainers 集成测试
 │   └── docker-compose.yml       # MySQL + Redis + Backend 容器编排配置
 ├── e2e/                         # Playwright 端到端浏览器自动化测试套件
-├── mock-server.js               # 零外部依赖的全功能 API Mock 服务 (用于快速演示/离线联调)
-├── redis-mock.js                # 轻量级 Redis RESP 协议内存服务
-├── start-all.ps1 / start-all.bat# Windows 一键启动全栈服务脚本
-├── stop-all.ps1                 # Windows 一键停止所有服务脚本
-├── PROJECT_PRACTICE_SUMMARY.md  # 全业务功能与架构实践总结报告
-├── TESTING.md                   # 自动化测试执行指南
+├── scripts/                     # Windows 启停脚本与本地联调工具
+│   ├── start-all.bat            # 使用 Docker Compose 启动全栈
+│   ├── start-all.ps1            # 使用本机服务启动全栈
+│   ├── stop-all.ps1             # 按进程名停止本机服务
+│   ├── mock-server.js           # Node.js 模拟商城 API
+│   └── redis-mock.js            # 内存 Redis RESP 模拟服务
+├── docs/                        # 项目说明、操作手册和验收资料
+│   ├── PROJECT_PRACTICE_SUMMARY.md
+│   ├── TESTING.md
+│   ├── manuals/                 # 图解与操作手册
+│   ├── reports/                 # 架构实践与测试报告
+│   └── archive/                 # 历史版本手册
 └── README.md                    # 项目说明文档
 ```
 
@@ -162,7 +168,7 @@ npm ci
 npm run dev
 ```
 
-> **Windows 快捷启动**：在项目根目录下可直接双击或运行 `.\start-all.bat`（基于 Docker Compose）或 `.\start-all.ps1`（基于本机 MySQL/Redis/Java 环境），停止服务可运行 `.\stop-all.ps1`。
+> **Windows 快捷启动**：在项目根目录下可直接双击或运行 `.\scripts\start-all.bat`（基于 Docker Compose）或 `.\scripts\start-all.ps1`（基于本机 MySQL/Redis/Java 环境），停止服务可运行 `.\scripts\stop-all.ps1`。
 
 ---
 
@@ -172,7 +178,7 @@ npm run dev
 
 ```bash
 # 1. 启动 8080 端口的全功能 API Mock 服务
-node mock-server.js
+node scripts/mock-server.js
 
 # 2. 启动前台商城 (http://localhost:5173)
 npm --prefix emall-client run dev

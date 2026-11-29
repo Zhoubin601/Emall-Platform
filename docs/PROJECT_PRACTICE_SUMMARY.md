@@ -158,12 +158,12 @@
 
 ## 五、 一键启动与开发部署指引
 
-为方便项目交接与本地快速复现，根目录下配置了一键启停 PowerShell 自动化脚本：
+为方便项目交接与本地快速复现，项目的 scripts/ 目录包含 PowerShell 启停脚本：
 
 ### 1. 一键启动全栈 5 大服务
 在项目根目录打开 PowerShell 执行：
 ```powershell
-.\start-all.ps1
+.\scripts\start-all.ps1
 ```
 脚本将按依赖拓扑顺序自动启动：
 1. **MySQL 8.4 数据库** (端口 `3306`)
@@ -172,10 +172,12 @@
 4. **买家前台客户端** (端口 `5173`，访问 [http://localhost:5173](http://localhost:5173))
 5. **管理运营后台端** (端口 `5174`，访问 [http://localhost:5174](http://localhost:5174))
 
-### 2. 一键安全停止
+### 2. 停止本机进程
 ```powershell
-.\stop-all.ps1
+.\scripts\stop-all.ps1
 ```
+
+此脚本按进程名停止本机 MySQL、Redis、Java 和 Node.js。若同时运行其他项目，请在对应终端单独停止 E-MALL 服务。
 
 ### 3. 默认实测账号体系
 - **前台买家账号**：`buyer` / `admin`（密码：`123456`）或 `605`（密码：`605`）

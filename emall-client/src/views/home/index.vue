@@ -457,6 +457,7 @@ onUnmounted(() => {
                 <el-dropdown-item @click="openAllNotices()">平台公告 & 帮助</el-dropdown-item>
                 <el-dropdown-item @click="openServiceGuide('trace')">正品与售后</el-dropdown-item>
                 <el-dropdown-item @click="openCustomerService()">在线客服</el-dropdown-item>
+                <el-dropdown-item @click="openCustomerService()">咨询AI客服客服</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>

@@ -3,10 +3,10 @@ setlocal EnableExtensions
 
 title Emall Platform Launcher
 
-set "ROOT_DIR=%~dp0"
-set "BACKEND_DIR=%ROOT_DIR%mall-backend"
-set "CLIENT_DIR=%ROOT_DIR%emall-client"
-set "ADMIN_DIR=%ROOT_DIR%emall-admin"
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI"
+set "BACKEND_DIR=%ROOT_DIR%\mall-backend"
+set "CLIENT_DIR=%ROOT_DIR%\emall-client"
+set "ADMIN_DIR=%ROOT_DIR%\emall-admin"
 set "ENV_FILE=%BACKEND_DIR%\.env"
 
 echo.

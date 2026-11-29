@@ -1,4 +1,5 @@
 # start-all.ps1 - 一键启动所有服务 (MySQL, Redis, Backend, Client, Admin)
+$projectRoot = Split-Path -Parent $PSScriptRoot
 $ErrorActionPreference = "Continue"
 
 $candidateDirs = @(
@@ -25,7 +26,7 @@ foreach ($p in $candidateDirs) {
 }
 
 # 加载 mall-backend/.env 环境变量（如果存在）
-$envFile = Join-Path $PSScriptRoot "mall-backend\.env"
+$envFile = Join-Path $projectRoot "mall-backend\.env"
 if (Test-Path $envFile) {
     Get-Content $envFile | ForEach-Object {
         $line = $_.Trim()
@@ -72,16 +73,16 @@ if (-not $env:DB_USERNAME) { $env:DB_USERNAME = 'root' }
 if (-not $env:REDIS_HOST) { $env:REDIS_HOST = 'localhost' }
 if (-not $env:REDIS_PORT) { $env:REDIS_PORT = '6379' }
 if (-not $env:CORS_ALLOWED_ORIGINS) { $env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173,http://localhost:5174' }
-$env:UPLOAD_STORAGE_DIR = "$PSScriptRoot\mall-backend\uploads"
+$env:UPLOAD_STORAGE_DIR = "$projectRoot\mall-backend\uploads"
 if (-not $env:MAIL_HOST) { $env:MAIL_HOST = 'smtp.qq.com' }
 if (-not $env:MAIL_PORT) { $env:MAIL_PORT = '587' }
 if (-not $env:MAIL_USERNAME) { $env:MAIL_USERNAME = '3185130953@qq.com' }
 if (-not $env:MAIL_PASSWORD) { $env:MAIL_PASSWORD = 'your_smtp_auth_code_here' }
 
-$jarPath = Join-Path $PSScriptRoot "mall-backend\target\mall-backend-1.0-SNAPSHOT.jar"
+$jarPath = Join-Path $projectRoot "mall-backend\target\mall-backend-1.0-SNAPSHOT.jar"
 $javaCmd = Get-Command java.exe -ErrorAction SilentlyContinue
 if ($javaCmd -and (Test-Path $jarPath)) {
-    Start-Process -FilePath $javaCmd.Source -ArgumentList "-jar target\mall-backend-1.0-SNAPSHOT.jar" -WorkingDirectory "$PSScriptRoot\mall-backend" -WindowStyle Hidden
+    Start-Process -FilePath $javaCmd.Source -ArgumentList "-jar target\mall-backend-1.0-SNAPSHOT.jar" -WorkingDirectory "$projectRoot\mall-backend" -WindowStyle Hidden
 } else {
     Write-Host "  -> 未检测到已编译的后端 JAR 或 Java 环境，自动启动零依赖 mock-server.js (Port 8080)..." -ForegroundColor DarkCyan
     Start-Process -FilePath "node" -ArgumentList "mock-server.js" -WorkingDirectory $PSScriptRoot -WindowStyle Hidden
@@ -89,11 +90,11 @@ if ($javaCmd -and (Test-Path $jarPath)) {
 
 # 4. 启动前台商城 (emall-client)
 Write-Host "[4/5] 启动前台商城 (Port 5173)..." -ForegroundColor Yellow
-Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory "$PSScriptRoot\emall-client" -WindowStyle Hidden
+Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory "$projectRoot\emall-client" -WindowStyle Hidden
 
 # 5. 启动后台管理 (emall-admin)
 Write-Host "[5/5] 启动后台管理系统 (Port 5174)..." -ForegroundColor Yellow
-Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory "$PSScriptRoot\emall-admin" -WindowStyle Hidden
+Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory "$projectRoot\emall-admin" -WindowStyle Hidden
 
 Start-Sleep -Seconds 3
 Write-Host "=========================================" -ForegroundColor Green
