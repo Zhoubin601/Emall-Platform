@@ -242,6 +242,12 @@ ai:
       api-key: ${ZENMUX_API_KEY:}
       endpoints:
         chat: /api/v1/chat/completions
+    siliconflow:
+      url: https://api.siliconflow.cn
+      api-key: ${SILICONFLOR_API_KEY}
+      endpoints:
+        chat: /v1/chat/completions
+        embedding: /v1/embeddings
 
   selection:
     failure-threshold: 2
@@ -298,8 +304,8 @@ ai:
     default-model: qwen-emb-8b
     candidates:
       - id: qwen-emb-8b
-        provider: bailian
-        model: text-embedding-v4
+        provider: siliconflow
+        model: Qwen/Qwen3-Embedding-8B
         dimension: ${rag.default.dimension}
         priority: 1
       - id: qwen-emb-local
