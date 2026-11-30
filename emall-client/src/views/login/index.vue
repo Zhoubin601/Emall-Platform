@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   User, Lock, Message, Key, EditPen, ShoppingBag, ArrowLeft,
   CircleCheckFilled, Van, Medal
@@ -10,6 +10,7 @@ import request from '../../utils/request'
 import { useUserStore } from '../../stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
 // 状态升级：'login' | 'register' | 'forgot'
@@ -90,7 +91,12 @@ const handleLogin = async () => {
     const res: any = await request.post('/user/login', loginForm)
     userStore.setLogin(res.token, res.user)
     ElMessage.success(`欢迎回到易商城，${res.user.nickname || res.user.username}！`)
-    router.push('/')
+    const challenge = route.query.ragentChallenge
+    if (typeof challenge === 'string' && /^[a-f0-9]{64}$/.test(challenge)) {
+      router.replace({ name: 'RagentSso', query: { challenge } })
+    } else {
+      router.push('/')
+    }
   } catch (e: any) {
     ElMessage.error(e.response?.data?.message || '登录失败：账号或密码错误')
   } finally {

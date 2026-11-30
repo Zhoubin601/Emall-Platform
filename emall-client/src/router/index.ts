@@ -67,6 +67,11 @@ const routes = [
     path: '/comments',
     name: 'MyComments',
     component: () => import('../views/user/MyComments.vue')
+  },
+  {
+    path: '/ragent-sso',
+    name: 'RagentSso',
+    component: () => import('../views/RagentSso.vue')
   }
 ]
 

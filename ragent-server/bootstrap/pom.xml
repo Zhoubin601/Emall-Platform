@@ -45,6 +45,18 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>../resources/database/upgrades/v2.0.0</directory>
+                <targetPath>db/upgrades</targetPath>
+                <includes>
+                    <include>261130_mall_sso_user.sql</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

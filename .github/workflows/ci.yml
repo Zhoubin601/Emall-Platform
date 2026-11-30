@@ -55,6 +55,7 @@ jobs:
         app:
           - emall-client
           - emall-admin
+          - ragent-frontend
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -98,12 +99,14 @@ jobs:
             package-lock.json
             emall-client/package-lock.json
             emall-admin/package-lock.json
+            ragent-frontend/package-lock.json
 
       - name: Install locked dependencies
         run: |
           npm ci
           npm ci --prefix emall-client
           npm ci --prefix emall-admin
+          npm ci --prefix ragent-frontend
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

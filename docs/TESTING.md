@@ -1,6 +1,6 @@
 # 自动化测试
 
-项目使用 JUnit、Mockito 和 JaCoCo 验证后端核心业务，使用 Vitest 测试前端状态管理和路由鉴权，并使用 Playwright 在真实 Chromium 中验证前台商城与管理后台的关键登录流程。
+项目使用 JUnit、Mockito 和 JaCoCo 验证后端核心业务，使用 Vitest 测试前端状态管理和路由鉴权，并使用 Playwright 在真实 Chromium 中验证前台商城、管理后台和 Ragent 的关键流程。
 
 ## 后端测试与覆盖率
 
@@ -15,7 +15,7 @@ mvn --batch-mode --no-transfer-progress verify
 
 ## 单元测试
 
-在项目根目录运行两端的全部单元测试：
+在项目根目录运行三个前端的全部单元测试：
 
 ```bash
 npm test
@@ -26,6 +26,7 @@ npm test
 ```bash
 npm test --prefix emall-client
 npm test --prefix emall-admin
+npm test --prefix ragent-frontend
 ```
 
 ## 浏览器冒烟测试
@@ -42,7 +43,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright 会自动启动两个 Vite 开发服务器。测试会拦截并模拟所需 API，因此无需启动 Java 后端、MySQL 或 Redis。
+Playwright 会自动启动三个 Vite 开发服务器。测试会拦截并模拟所需 API，因此无需启动 Java 后端、MySQL 或 Redis。
 
 ## 全部前端测试
 

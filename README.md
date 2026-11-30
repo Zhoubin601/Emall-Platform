@@ -7,7 +7,8 @@ E-MALL 是一个 B2C 电商项目，包含 Vue 买家商城、Vue 运营后台�
 | `emall-client/` | 买家商城 |
 | `emall-admin/` | 运营后台 |
 | `mall-backend/` | 商城后端和 MySQL、Redis 部署配置 |
-| `ragent-server/` | Ragent 后端、用于联调的 React 聊天页和中间件部署配置 |
+| `ragent-frontend/` | Vue 版 Ragent 聊天页和管理后台 |
+| `ragent-server/` | Ragent 后端和中间件部署配置 |
 
 ## 启动前准备
 
@@ -68,16 +69,22 @@ docker compose --env-file .env -f ragent-server/compose.yaml ps
 | `com.nageoffer.ai.ragent.mcp.McpServerApplication` | `mcp-server` | `9099` |
 | `com.nageoffer.ai.ragent.RagentApplication` | `bootstrap` | `9090` |
 
-Ragent API 的路径前缀为 `/api/ragent`。Ragent 使用宿主机 `6380` 端口的 Redis，可以和 E-MALL 的 Redis 同时运行。
+Ragent API 的路径前缀为 `/api/ragent`。Ragent 使用宿主机 `6380` 端口的 Redis，可以和 E-MALL 的 Redis 同时运行。启动时会自动升级已有 PostgreSQL 数据库，添加商城账号关联所需的 `mall_user_id`。
 
-### 4. 启动 Ragent 聊天页
+### 4. 启动 Ragent 前端
 
 ```powershell
-npm.cmd --prefix ragent-server/frontend ci
-npm.cmd --prefix ragent-server/frontend run dev -- --port 5175 --strictPort
+npm.cmd --prefix ragent-frontend ci
+npm.cmd --prefix ragent-frontend run dev
 ```
 
 打开 [http://127.0.0.1:5175/chat](http://127.0.0.1:5175/chat)，首次初始化的演示账号为 `admin` / `admin`。`5175` 留给 Ragent，E-MALL 买家商城使用 `5173`。
+
+### 5. 开启商城 AI 客服单点登录
+
+在仓库根目录 `.env` 和 `mall-backend/.env` 中设置相同的 `RAGENT_SSO_SECRET`。两个后端重新启动后，从买家商城首页的「客户服务 → 咨询 AI 客服」进入。Ragent 后端默认通过 `http://localhost:8080` 访问商城后端，可在根目录 `.env` 中用 `MALL_SSO_BASE_URL` 指定其他地址。
+
+本地跨站跳转沿用当前浏览器的主机名，商城和 Ragent 分别使用 `5173` 和 `5175`。部署到自定义端口或不同域名时，在 `emall-client/.env` 中设置 `VITE_RAGENT_ORIGIN`，在 `ragent-frontend/.env` 中设置 `VITE_MALL_ORIGIN`，然后重新构建各自的前端。填写浏览器可访问的完整来源，例如 `https://agent.example.com`。
 
 ## 文档与来源
 

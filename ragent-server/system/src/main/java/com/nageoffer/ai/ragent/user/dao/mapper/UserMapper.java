@@ -19,6 +19,15 @@ package com.nageoffer.ai.ragent.user.dao.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.nageoffer.ai.ragent.user.dao.entity.UserDO;
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Param;
 
 public interface UserMapper extends BaseMapper<UserDO> {
+
+    @Insert("""
+            INSERT INTO t_user (id, mall_user_id, username, password, role)
+            VALUES (#{user.id}, #{user.mallUserId}, #{user.username}, #{user.password}, #{user.role})
+            ON CONFLICT (mall_user_id) DO NOTHING
+            """)
+    void insertMallUserIfAbsent(@Param("user") UserDO user);
 }

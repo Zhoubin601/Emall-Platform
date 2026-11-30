@@ -19,15 +19,19 @@ package com.nageoffer.ai.ragent.user.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.nageoffer.ai.ragent.user.controller.request.LoginRequest;
 import com.nageoffer.ai.ragent.user.controller.vo.LoginVO;
 import com.nageoffer.ai.ragent.user.dao.entity.UserDO;
 import com.nageoffer.ai.ragent.user.dao.mapper.UserMapper;
+import com.nageoffer.ai.ragent.user.enums.UserRole;
 import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.user.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -48,13 +52,7 @@ public class AuthServiceImpl implements AuthService {
         if (user == null || !passwordMatches(password, user.getPassword())) {
             throw new ClientException("用户名或密码错误");
         }
-        if (user.getId() == null) {
-            throw new ClientException("用户信息异常");
-        }
-        String loginId = user.getId().toString();
-        StpUtil.login(loginId);
-        String avatar = StrUtil.isBlank(user.getAvatar()) ? DEFAULT_AVATAR_URL : user.getAvatar();
-        return new LoginVO(loginId, user.getRole(), StpUtil.getTokenValue(), avatar);
+        return issueSession(user);
     }
 
     @Override
@@ -78,5 +76,52 @@ public class AuthServiceImpl implements AuthService {
             return input == null;
         }
         return stored.equals(input);
+    }
+
+    @Override
+    public LoginVO loginFromMall(Long mallUserId, boolean administrator) {
+        if (mallUserId == null) {
+            throw new ClientException("票据缺少商城用户 ID");
+        }
+
+        String role = (administrator ? UserRole.ADMIN : UserRole.USER).getCode();
+        UserDO user = findMallUser(mallUserId);
+        if (user == null) {
+            String id = IdWorker.getIdStr();
+            userMapper.insertMallUserIfAbsent(UserDO.builder()
+                    .id(id)
+                    .mallUserId(mallUserId)
+                    .username("mall_" + id)
+                    .password(UUID.randomUUID().toString())
+                    .role(role)
+                    .build());
+            user = findMallUser(mallUserId);
+        }
+        if (user == null) {
+            throw new ClientException("关联的 Ragent 账号已停用，请联系管理员");
+        }
+        if (!role.equals(user.getRole())) {
+            throw new ClientException("商城与 Ragent 的账号角色不一致，请检查绑定");
+        }
+        return issueSession(user);
+    }
+
+    private UserDO findMallUser(Long mallUserId) {
+        return userMapper.selectOne(
+                Wrappers.lambdaQuery(UserDO.class)
+                        .eq(UserDO::getMallUserId, mallUserId)
+                        .eq(UserDO::getDeleted, 0)
+        );
+    }
+
+    private LoginVO issueSession(UserDO user) {
+        if (user.getId() == null) {
+            throw new ClientException("用户信息异常");
+        }
+
+        String loginId = user.getId().toString();
+        StpUtil.login(loginId);
+        String avatar = StrUtil.isBlank(user.getAvatar()) ? DEFAULT_AVATAR_URL : user.getAvatar();
+        return new LoginVO(loginId, user.getRole(), StpUtil.getTokenValue(), avatar);
     }
 }

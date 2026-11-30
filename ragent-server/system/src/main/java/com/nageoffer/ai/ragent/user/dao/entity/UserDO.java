@@ -40,6 +40,9 @@ public class UserDO {
     @TableId(type = IdType.ASSIGN_ID)
     private String id;
 
+    @TableField("mall_user_id")
+    private Long mallUserId;
+
     private String username;
 
     private String password;
@@ -62,4 +65,5 @@ public class UserDO {
 
     @TableLogic
     private Integer deleted;
+
 }

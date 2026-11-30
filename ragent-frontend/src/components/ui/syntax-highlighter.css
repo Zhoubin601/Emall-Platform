@@ -1,0 +1,74 @@
+/* One Light and One Dark colors from react-syntax-highlighter (MIT). */
+.code-highlight.light { background: hsl(230, 1%, 98%); color: hsl(230, 8%, 24%); font-family: "Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; -moz-tab-size: 2; -o-tab-size: 2; tab-size: 2; -webkit-hyphens: none; -moz-hyphens: none; ms-hyphens: none; hyphens: none; padding: 1em; margin: 0.5em 0; overflow: auto; border-radius: 0.3em; }
+.code-highlight.light > code { background: hsl(230, 1%, 98%); color: hsl(230, 8%, 24%); font-family: "Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; -moz-tab-size: 2; -o-tab-size: 2; tab-size: 2; -webkit-hyphens: none; -moz-hyphens: none; ms-hyphens: none; hyphens: none; }
+.code-highlight.light .token.comment { color: hsl(230, 4%, 64%); font-style: italic; }
+.code-highlight.light .token.prolog { color: hsl(230, 4%, 64%); }
+.code-highlight.light .token.cdata { color: hsl(230, 4%, 64%); }
+.code-highlight.light .token.doctype { color: hsl(230, 8%, 24%); }
+.code-highlight.light .token.punctuation { color: hsl(230, 8%, 24%); }
+.code-highlight.light .token.entity { color: hsl(230, 8%, 24%); cursor: help; }
+.code-highlight.light .token.attr-name { color: hsl(35, 99%, 36%); }
+.code-highlight.light .token.class-name { color: hsl(35, 99%, 36%); }
+.code-highlight.light .token.boolean { color: hsl(35, 99%, 36%); }
+.code-highlight.light .token.constant { color: hsl(35, 99%, 36%); }
+.code-highlight.light .token.number { color: hsl(35, 99%, 36%); }
+.code-highlight.light .token.atrule { color: hsl(35, 99%, 36%); }
+.code-highlight.light .token.keyword { color: hsl(301, 63%, 40%); }
+.code-highlight.light .token.property { color: hsl(5, 74%, 59%); }
+.code-highlight.light .token.tag { color: hsl(5, 74%, 59%); }
+.code-highlight.light .token.symbol { color: hsl(5, 74%, 59%); }
+.code-highlight.light .token.deleted { color: hsl(5, 74%, 59%); }
+.code-highlight.light .token.important { color: hsl(5, 74%, 59%); }
+.code-highlight.light .token.selector { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.string { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.char { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.builtin { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.inserted { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.regex { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.attr-value { color: hsl(119, 34%, 47%); }
+.code-highlight.light .token.variable { color: hsl(221, 87%, 60%); }
+.code-highlight.light .token.operator { color: hsl(221, 87%, 60%); }
+.code-highlight.light .token.function { color: hsl(221, 87%, 60%); }
+.code-highlight.light .token.url { color: hsl(198, 99%, 37%); }
+.code-highlight.light .token.bold { font-weight: bold; }
+.code-highlight.light .token.italic { font-style: italic; }
+.code-highlight.light .token.namespace { -opacity: 0.8; }
+
+.code-highlight.dark { background: hsl(220, 13%, 18%); color: hsl(220, 14%, 71%); text-shadow: 0 1px rgba(0, 0, 0, 0.3); font-family: "Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; -moz-tab-size: 2; -o-tab-size: 2; tab-size: 2; -webkit-hyphens: none; -moz-hyphens: none; ms-hyphens: none; hyphens: none; padding: 1em; margin: 0.5em 0; overflow: auto; border-radius: 0.3em; }
+.code-highlight.dark > code { background: hsl(220, 13%, 18%); color: hsl(220, 14%, 71%); text-shadow: 0 1px rgba(0, 0, 0, 0.3); font-family: "Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; -moz-tab-size: 2; -o-tab-size: 2; tab-size: 2; -webkit-hyphens: none; -moz-hyphens: none; ms-hyphens: none; hyphens: none; }
+.code-highlight.dark .token.comment { color: hsl(220, 10%, 40%); font-style: italic; }
+.code-highlight.dark .token.prolog { color: hsl(220, 10%, 40%); }
+.code-highlight.dark .token.cdata { color: hsl(220, 10%, 40%); }
+.code-highlight.dark .token.doctype { color: hsl(220, 14%, 71%); }
+.code-highlight.dark .token.punctuation { color: hsl(220, 14%, 71%); }
+.code-highlight.dark .token.entity { color: hsl(220, 14%, 71%); cursor: help; }
+.code-highlight.dark .token.attr-name { color: hsl(29, 54%, 61%); }
+.code-highlight.dark .token.class-name { color: hsl(29, 54%, 61%); }
+.code-highlight.dark .token.boolean { color: hsl(29, 54%, 61%); }
+.code-highlight.dark .token.constant { color: hsl(29, 54%, 61%); }
+.code-highlight.dark .token.number { color: hsl(29, 54%, 61%); }
+.code-highlight.dark .token.atrule { color: hsl(29, 54%, 61%); }
+.code-highlight.dark .token.keyword { color: hsl(286, 60%, 67%); }
+.code-highlight.dark .token.property { color: hsl(355, 65%, 65%); }
+.code-highlight.dark .token.tag { color: hsl(355, 65%, 65%); }
+.code-highlight.dark .token.symbol { color: hsl(355, 65%, 65%); }
+.code-highlight.dark .token.deleted { color: hsl(355, 65%, 65%); }
+.code-highlight.dark .token.important { color: hsl(355, 65%, 65%); }
+.code-highlight.dark .token.selector { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.string { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.char { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.builtin { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.inserted { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.regex { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.attr-value { color: hsl(95, 38%, 62%); }
+.code-highlight.dark .token.variable { color: hsl(207, 82%, 66%); }
+.code-highlight.dark .token.operator { color: hsl(207, 82%, 66%); }
+.code-highlight.dark .token.function { color: hsl(207, 82%, 66%); }
+.code-highlight.dark .token.url { color: hsl(187, 47%, 55%); }
+.code-highlight.dark .token.bold { font-weight: bold; }
+.code-highlight.dark .token.italic { font-style: italic; }
+.code-highlight.dark .token.namespace { -opacity: 0.8; }
+
+.code-highlight-numbered { display: flex; }
+.code-line-numbers { flex: none; user-select: none; text-align: right; }
+.code-line-numbers > span { display: block; }

@@ -17,6 +17,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/uploads/catalog/**")
+                .addResourceLocations("classpath:/catalog-images/")
+                .setCachePeriod(86400);
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(uploadLocation)
                 .setCachePeriod(86400);

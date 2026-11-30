@@ -25,4 +25,6 @@ public interface AuthService {
     LoginVO login(LoginRequest requestParam);
 
     void logout();
+
+    LoginVO loginFromMall(Long mallUserId, boolean administrator);
 }

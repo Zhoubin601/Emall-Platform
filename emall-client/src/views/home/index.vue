@@ -5,6 +5,7 @@ import {
   Iphone, Position, House, Present, OfficeBuilding, CircleCheckFilled, Lightning, Tickets, User
 } from '@element-plus/icons-vue'
 import request from '../../utils/request'
+import { getRagentOrigin } from '../../utils/ragent'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
@@ -100,7 +101,9 @@ const openServiceGuide = (type: string) => {
 const openCustomerService = () => {
   window.dispatchEvent(new CustomEvent('open-customer-service'))
 }
-
+const openAIService = () => {
+  window.location.assign(new URL('/sso/start', getRagentOrigin()))
+}
 // 秒杀倒计时
 const countdownStatusText = ref('本场倒计时：')
 const countdownHours = ref('00')
@@ -457,7 +460,7 @@ onUnmounted(() => {
                 <el-dropdown-item @click="openAllNotices()">平台公告 & 帮助</el-dropdown-item>
                 <el-dropdown-item @click="openServiceGuide('trace')">正品与售后</el-dropdown-item>
                 <el-dropdown-item @click="openCustomerService()">在线客服</el-dropdown-item>
-                <el-dropdown-item @click="openCustomerService()">咨询AI客服客服</el-dropdown-item>
+                <el-dropdown-item @click="openAIService()">咨询 AI 客服</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>

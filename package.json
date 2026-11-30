@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "test": "npm run test:unit",
-    "test:unit": "npm test --prefix emall-client && npm test --prefix emall-admin",
+    "test:unit": "npm test --prefix emall-client && npm test --prefix emall-admin && npm test --prefix ragent-frontend",
     "test:e2e": "playwright test",
     "test:all": "npm run test:unit && npm run test:e2e"
   },

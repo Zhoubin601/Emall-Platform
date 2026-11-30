@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const clientOrigin = 'http://127.0.0.1:4173'
+const ragentOrigin = 'http://127.0.0.1:4175'
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -20,7 +23,15 @@ export default defineConfig({
       testMatch: /client\.spec\.ts$/,
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: 'http://127.0.0.1:4173'
+        baseURL: clientOrigin
+      }
+    },
+    {
+      name: 'ragent-chromium',
+      testMatch: /ragent\.spec\.ts$/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: ragentOrigin
       }
     },
     {
@@ -35,7 +46,15 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm --prefix emall-client run dev -- --host 127.0.0.1 --port 4173 --strictPort',
-      url: 'http://127.0.0.1:4173',
+      url: clientOrigin,
+      env: { VITE_RAGENT_ORIGIN: ragentOrigin },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000
+    },
+    {
+      command: 'npm --prefix ragent-frontend run dev -- --port 4175 --bypass-lock',
+      url: ragentOrigin,
+      env: { VITE_MALL_ORIGIN: clientOrigin },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000
     },

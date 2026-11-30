@@ -7,3 +7,13 @@ spring:
       - optional:file:${user.dir}/bootstrap/src/main/resources/application.yaml
       # Maven Surefire normally runs tests from this module's directory.
       - optional:file:${user.dir}/../bootstrap/src/main/resources/application.yaml
+
+---
+# The Agent implementation and bootstrap database upgrades live outside this module.
+ragent:
+  engine:
+    type: workflow
+spring:
+  sql:
+    init:
+      mode: never

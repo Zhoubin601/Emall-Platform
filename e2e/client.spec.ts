@@ -1,4 +1,68 @@
 import { expect, test } from '@playwright/test'
+import { createHash } from 'node:crypto'
+
+for (const alreadyLoggedIn of [true, false]) {
+  test(alreadyLoggedIn ? '已有商城会话可直接进入 AI 客服' : '登录商城后继续进入 AI 客服', async ({ page, baseURL }) => {
+    const mallToken = 'mall-sso-test-token'
+    const mallUser = { id: 7, username: 'buyer', role: 0, status: 1 }
+    const ragentUser = { userId: '7', username: 'buyer', role: 'user', token: 'ragent-sso-test-token' }
+    let challenge: string | undefined
+
+    if (alreadyLoggedIn) {
+      await page.addInitScript(({ origin, mallToken, mallUser }) => {
+        if (location.origin === origin) {
+          localStorage.setItem('mall-token', mallToken)
+          localStorage.setItem('mall_user', JSON.stringify(mallUser))
+        }
+      }, { origin: baseURL, mallToken, mallUser })
+    }
+
+    await page.route('https://api.github.com/**', route => route.fulfill({ json: { stargazers_count: 1 } }))
+    await page.route('**/api/**', async route => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/api/user/login') {
+        return route.fulfill({ json: { token: mallToken, user: mallUser } })
+      }
+      if (pathname === '/api/ragent-sso/ticket') {
+        challenge = route.request().postDataJSON().challenge
+        expect(challenge).toMatch(/^[a-f0-9]{64}$/)
+        expect(route.request().headers().authorization).toBe(`Bearer ${mallToken}`)
+        return route.fulfill({ json: { code: 'mall-sso-ticket' } })
+      }
+      if (pathname === '/api/ragent/auth/mall/exchange') {
+        const { code, verifier } = route.request().postDataJSON()
+        expect(code).toBe('mall-sso-ticket')
+        expect(createHash('sha256').update(verifier).digest('hex')).toBe(challenge)
+        return route.fulfill({ json: { code: '0', data: ragentUser } })
+      }
+      if (pathname === '/api/ragent/user/me') {
+        return route.fulfill({ json: { code: '0', data: ragentUser } })
+      }
+      if (pathname === '/api/ragent/system/settings') {
+        return route.fulfill({ json: { code: '0', data: { engine: { type: 'agent' } } } })
+      }
+      if (pathname.startsWith('/api/ragent/')) {
+        return route.fulfill({ json: { code: '0', data: [] } })
+      }
+      return route.fulfill({ json: [] })
+    })
+
+    await page.goto('/')
+    await page.getByText('客户服务', { exact: true }).hover()
+    await page.getByText('咨询 AI 客服', { exact: true }).click()
+
+    if (!alreadyLoggedIn) {
+      await expect(page).toHaveURL(/\/login\?ragentChallenge=/)
+      await page.getByPlaceholder('请输入登录账号').fill('buyer')
+      await page.getByPlaceholder('请输入登录密码').fill('password123')
+      await page.getByRole('button', { name: '开启购物之旅' }).click()
+    }
+
+    await expect(page).toHaveURL('http://127.0.0.1:4175/chat', { timeout: 15_000 })
+    await expect(page.getByRole('textbox', { name: '消息', exact: true })).toBeVisible({ timeout: 10_000 })
+    expect(await page.evaluate(() => localStorage.getItem('ragent_token'))).toBe(ragentUser.token)
+  })
+}
 
 test('未登录访问订单页时跳转到登录页', async ({ page }) => {
   await page.goto('/orders')

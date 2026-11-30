@@ -57,7 +57,7 @@ public class SecurityConfig {
                                 "/api/comment/list/*",
                                 "/api/coupon/list",
                                 "/api/interaction/notice/active").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/product/searchRecord").permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/ragent-sso/redeem", "/api/product/searchRecord").permitAll()
                         .requestMatchers(
                                 "/api/user/list",
                                 "/api/user/add").hasRole("SUPER_ADMIN")

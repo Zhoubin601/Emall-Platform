@@ -10,6 +10,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE t_user (
     id           VARCHAR(20)  NOT NULL PRIMARY KEY,
+    mall_user_id BIGINT,
     username     VARCHAR(64)  NOT NULL,
     password     VARCHAR(128) NOT NULL,
     role         VARCHAR(32)  NOT NULL,
@@ -17,10 +18,12 @@ CREATE TABLE t_user (
     create_time  TIMESTAMP  DEFAULT CURRENT_TIMESTAMP,
     update_time  TIMESTAMP  DEFAULT CURRENT_TIMESTAMP,
     deleted      SMALLINT     DEFAULT 0,
-    CONSTRAINT uk_user_username UNIQUE (username)
+    CONSTRAINT uk_user_username UNIQUE (username),
+    CONSTRAINT uk_t_user_mall_user_id UNIQUE (mall_user_id)
 );
 COMMENT ON TABLE t_user IS '系统用户表';
 COMMENT ON COLUMN t_user.id IS '主键ID';
+COMMENT ON COLUMN t_user.mall_user_id IS '关联的商城用户ID';
 COMMENT ON COLUMN t_user.username IS '用户名，唯一';
 COMMENT ON COLUMN t_user.password IS '密码';
 COMMENT ON COLUMN t_user.role IS '角色：admin/user';
