@@ -29,7 +29,9 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/upgrades/261130_mall_sso_user.sql
+      schema-locations:
+        - classpath:db/upgrades/261130_mall_sso_user.sql
+        - classpath:db/upgrades/261201_emall_mcp_intents.sql
 
   data:
     redis:

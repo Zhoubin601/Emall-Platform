@@ -38,6 +38,7 @@ import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.framework.web.SseEmitterSender;
 import com.nageoffer.ai.ragent.framework.web.StreamTaskManager;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpMeta;
+import com.nageoffer.ai.ragent.agent.tool.EmallMcpCredentials;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
@@ -77,6 +78,7 @@ public class AgentChatServiceImpl implements AgentChatService {
     private final StreamTaskManager taskManager;
     private final AgentRunGate runGate;
     private final AgentMemoryLearner memoryLearner;
+    private final EmallMcpCredentials emallMcpCredentials;
 
     @Override
     public void streamChat(String question, String conversationId, SseEmitter emitter) {
@@ -315,13 +317,14 @@ public class AgentChatServiceImpl implements AgentChatService {
     /**
      * 事实源在构建时就位，中间件从上下文取它；其余 key 建完再 put——底层 ConcurrentHashMap 不接受 null
      */
-    private static RuntimeContext buildRuntimeContext(RunScope scope, AgentToolExecutionFacts facts) {
+    private RuntimeContext buildRuntimeContext(RunScope scope, AgentToolExecutionFacts facts) {
         RuntimeContext runtimeContext = RuntimeContext.builder()
                 .userId(scope.userId())
                 .sessionId(scope.conversationId())
                 .put(McpMeta.class, new McpMeta(AgentMcpMeta.ofUser(scope.userId())))
                 .put(AgentToolExecutionFacts.RUNTIME_CONTEXT_KEY, facts)
                 .build();
+        emallMcpCredentials.bind(runtimeContext, UserContext.getMallUserId());
         runtimeContext.put(AgentTraceContextKeys.TASK_ID, scope.taskId());
         runtimeContext.put(AgentTraceContextKeys.REPLY_TO_MESSAGE_ID, scope.replyToMessageId());
         runtimeContext.put(AgentTraceContextKeys.CONFIRM_MESSAGE_ID, scope.confirmMessageId());

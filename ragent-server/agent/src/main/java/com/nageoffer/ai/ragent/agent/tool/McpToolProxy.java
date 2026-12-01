@@ -90,9 +90,7 @@ public class McpToolProxy extends McpTool {
                     .build());
         }
         return AgentToolBodyTracer.trace(this, param, () -> {
-            Map<String, Object> meta = context.map(ctx -> ctx.get(McpMeta.class))
-                    .map(McpMeta::entries)
-                    .orElseGet(Map::of);
+            Map<String, Object> meta = requestMetadata(context);
             return Mono.defer(() -> client.callTool(getName(), param.getInput(), meta))
                     .map(McpContentConverter::convertCallToolResult)
                     .map(result -> result.getState() == ToolResultState.RUNNING
@@ -106,6 +104,17 @@ public class McpToolProxy extends McpTool {
                         return Mono.just(ToolResultBlock.error(CALL_FAILED_MESSAGE));
                     });
         });
+    }
+
+    private Map<String, Object> requestMetadata(Optional<RuntimeContext> context) {
+        if (getName().startsWith("emall_")) {
+            return context.map(ctx -> ctx.get(EmallMcpCredentials.Invocation.class))
+                    .map(invocation -> invocation.metadata(getName()))
+                    .orElseGet(Map::of);
+        }
+        return context.map(ctx -> ctx.get(McpMeta.class))
+                .map(McpMeta::entries)
+                .orElseGet(Map::of);
     }
 
     private boolean isMasked(RuntimeContext context) {

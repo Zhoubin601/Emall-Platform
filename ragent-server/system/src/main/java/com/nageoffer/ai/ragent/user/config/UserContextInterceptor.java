@@ -75,6 +75,7 @@ public class UserContextInterceptor implements HandlerInterceptor {
         UserContext.set(
                 LoginUser.builder()
                         .userId(user.getId().toString())
+                        .mallUserId(user.getMallUserId())
                         .username(user.getUsername())
                         .role(user.getRole())
                         .avatar(StrUtil.isBlank(user.getAvatar()) ? DEFAULT_AVATAR_URL : user.getAvatar())

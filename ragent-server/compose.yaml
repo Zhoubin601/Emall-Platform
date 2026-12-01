@@ -16,9 +16,6 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./resources/database/schema_pg.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./resources/database/init_data_pg.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
-    configs:
-      - source: init-mcp-db
-        target: /docker-entrypoint-initdb.d/03-create-mcp-db.sql
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ragent"]
       interval: 5s
@@ -128,11 +125,6 @@ services:
     depends_on:
       rmqbroker:
         condition: service_started
-
-configs:
-  init-mcp-db:
-    content: |
-      CREATE DATABASE ragent_bit;
 
 volumes:
   postgres-data:

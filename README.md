@@ -58,7 +58,7 @@ docker compose --env-file .env -f ragent-server/compose.yaml up -d --wait
 docker compose --env-file .env -f ragent-server/compose.yaml ps
 ```
 
-这会启动 PostgreSQL + pgvector、Redis、RustFS 和 RocketMQ。新 PostgreSQL 数据卷首次启动会创建 `ragent` 和 `ragent_bit` 数据库，并为 `ragent` 建表、导入种子数据。
+这会启动 PostgreSQL + pgvector、Redis、RustFS 和 RocketMQ。新 PostgreSQL 数据卷首次启动会创建 `ragent` 数据库、建表并导入种子数据。
 
 ### 3. 启动 Java 后端
 
@@ -83,6 +83,8 @@ npm.cmd --prefix ragent-frontend run dev
 ### 5. 开启商城 AI 客服单点登录
 
 在仓库根目录 `.env` 和 `mall-backend/.env` 中设置相同的 `RAGENT_SSO_SECRET`。两个后端重新启动后，从买家商城首页的「客户服务 → 咨询 AI 客服」进入。Ragent 后端默认通过 `http://localhost:8080` 访问商城后端，可在根目录 `.env` 中用 `MALL_SSO_BASE_URL` 指定其他地址。
+
+商城客服的订单和发货状态查询由现有 MCP 服务提供。启用方法和修改记录见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
 
 本地跨站跳转沿用当前浏览器的主机名，商城和 Ragent 分别使用 `5173` 和 `5175`。部署到自定义端口或不同域名时，在 `emall-client/.env` 中设置 `VITE_RAGENT_ORIGIN`，在 `ragent-frontend/.env` 中设置 `VITE_MALL_ORIGIN`，然后重新构建各自的前端。填写浏览器可访问的完整来源，例如 `https://agent.example.com`。
 

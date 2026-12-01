@@ -27,6 +27,7 @@ import com.nageoffer.ai.ragent.agent.service.handler.AgentRunGate;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolCatalog.ResolvedCatalog;
 import com.nageoffer.ai.ragent.agent.trace.AgentTraceContextKeys;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpMeta;
+import com.nageoffer.ai.ragent.agent.tool.EmallMcpCredentials;
 import io.agentscope.core.tool.mcp.McpMeta;
 import com.nageoffer.ai.ragent.framework.context.LoginUser;
 import com.nageoffer.ai.ragent.framework.context.UserContext;
@@ -111,7 +112,8 @@ class AgentChatServiceImplTest {
         runGate = mock(AgentRunGate.class);
         agent = mock(ReActAgent.class);
         memoryLearner = mock(AgentMemoryLearner.class);
-        service = new AgentChatServiceImpl(agentProvider, conversationService, taskManager, runGate, memoryLearner);
+        service = new AgentChatServiceImpl(agentProvider, conversationService, taskManager, runGate, memoryLearner,
+                new EmallMcpCredentials(""));
 
         gateReleased = new AtomicInteger();
         when(runGate.acquire(anyString(), anyString(), anyString())).thenReturn(gateReleased::incrementAndGet);

@@ -5,13 +5,13 @@ server:
 spring:
   application:
     name: ragent-mcp-server
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
 
 ragent:
-  bit:
+  emall:
+    enabled: ${EMALL_MCP_ENABLED:false}
     datasource:
-      url: jdbc:postgresql://127.0.0.1:5432/ragent_bit?client_encoding=UTF8
-      username: postgres
-      password: ${RAGENT_POSTGRES_PASSWORD}
-    pending-order:
-      timeout: 5m
-      scan-interval: 1m
+      url: ${EMALL_MCP_MYSQL_URL:}
+      username: ${EMALL_MCP_MYSQL_USERNAME:}
+      password: ${EMALL_MCP_MYSQL_PASSWORD:}

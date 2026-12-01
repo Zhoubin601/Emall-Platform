@@ -37,6 +37,11 @@ public class LoginUser {
     private String userId;
 
     /**
+     * 商城账号 ID，未绑定时为空
+     */
+    private Long mallUserId;
+
+    /**
      * 用户名
      */
     private String username;

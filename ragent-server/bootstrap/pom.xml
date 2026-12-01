@@ -54,6 +54,7 @@
                 <targetPath>db/upgrades</targetPath>
                 <includes>
                     <include>261130_mall_sso_user.sql</include>
+                    <include>261201_emall_mcp_intents.sql</include>
                 </includes>
             </resource>
         </resources>

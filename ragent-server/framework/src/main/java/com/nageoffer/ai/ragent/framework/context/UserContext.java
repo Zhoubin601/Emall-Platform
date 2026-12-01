@@ -60,6 +60,11 @@ public final class UserContext {
         return user == null ? null : user.getUserId();
     }
 
+    public static Long getMallUserId() {
+        LoginUser user = CONTEXT.get();
+        return user == null ? null : user.getMallUserId();
+    }
+
     /**
      * 获取当前用户名（未登录返回 null）
      */

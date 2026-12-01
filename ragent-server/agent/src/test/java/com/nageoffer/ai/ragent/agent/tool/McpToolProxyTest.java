@@ -17,6 +17,9 @@
 
 package com.nageoffer.ai.ragent.agent.tool;
 
+import cn.hutool.jwt.JWT;
+import cn.hutool.jwt.JWTValidator;
+import cn.hutool.jwt.signers.JWTSignerUtil;
 import com.nageoffer.ai.ragent.agent.skill.AgentSkillMaskingMiddleware;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpClients.RemoteTool;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolCatalog.McpToolBinding;
@@ -37,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import reactor.core.publisher.Mono;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -86,6 +90,35 @@ class McpToolProxyTest {
         ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
         verify(client).callTool(eq(TOOL_ID), anyMap(), meta.capture());
         assertThat(meta.getValue()).containsEntry(AgentMcpMeta.USER_ID_KEY, "2001");
+    }
+
+    @Test
+    void shouldSignMallAccountFromRuntimeInsteadOfToolArguments() {
+        String mallToolId = "emall_query_order";
+        String secret = "test-key-for-emall-mcp-signatures-only";
+        Tool definition = Tool.builder().name(mallToolId).description("商城订单")
+                .inputSchema(new JsonSchema("object", Map.of(), List.of(), null, null, null))
+                .build();
+        McpToolProxy mallTool = new McpToolProxy(McpToolBinding.of(mallToolId, "商城订单", null, false,
+                new RemoteTool(definition, client)));
+        when(client.callTool(eq(mallToolId), anyMap(), anyMap())).thenReturn(Mono.just(CallToolResult.builder()
+                .content(List.of(new TextContent("商城订单查询结果"))).isError(false).build()));
+        RuntimeContext context = RuntimeContext.builder()
+                .put(McpMeta.class, new McpMeta(AgentMcpMeta.ofUser("2001")))
+                .build();
+        new EmallMcpCredentials(secret).bind(context, 42L);
+
+        mallTool.callAsync(param(context)).block();
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
+        verify(client).callTool(eq(mallToolId), anyMap(), meta.capture());
+        String key = "com.nageoffer.ragent/emallAssertion";
+        assertThat(meta.getValue()).containsOnlyKeys(key);
+        JWT jwt = JWT.of((String) meta.getValue().get(key));
+        JWTValidator.of(jwt).validateAlgorithm(JWTSignerUtil.hs256(secret.getBytes(StandardCharsets.UTF_8))).validateDate();
+        assertThat(jwt.getPayload("sub")).isEqualTo("42");
+        assertThat(jwt.getPayload("tool")).isEqualTo(mallToolId);
     }
 
     @Test
