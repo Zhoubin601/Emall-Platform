@@ -7,7 +7,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+} from '@/components/ui/dropdown-menu.vue'
 import { cn } from '@/lib/utils'
 import type { KnowledgeBase } from '@/services/knowledgeService'
 interface KnowledgeBaseMultiSelectProps {
@@ -82,17 +82,17 @@ watchEffectWithCleanup(
         :aria-disabled="componentProps.disabled"
         :class="
           cn(
-            'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1.5 text-sm ring-offset-background transition-colors',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-            'data-[state=open]:ring-2 data-[state=open]:ring-ring data-[state=open]:ring-offset-2',
+            'knowledge-base-multi-select-row',
+            'knowledge-base-multi-select-section',
+            'knowledge-base-multi-select-section-2',
             componentProps.disabled
-              ? 'cursor-not-allowed opacity-50'
-              : 'cursor-pointer hover:border-slate-300'
+              ? 'knowledge-base-multi-select-section-3'
+              : 'knowledge-base-multi-select-section-4'
           )
         "
       >
         <template v-if="selectedItems.length === 0"
-          ><span class="text-muted-foreground">{{
+          ><span class="knowledge-base-multi-select-label">{{
             componentProps.placeholder === undefined ? '选择知识库…' : componentProps.placeholder
           }}</span></template
         ><template v-else
@@ -100,13 +100,13 @@ watchEffectWithCleanup(
             v-for="{ collectionName, knowledgeBase } in selectedItems"
             :key="collectionName"
             ><span
-              class="inline-flex max-w-[16rem] items-center gap-1 rounded-md border border-indigo-100 bg-indigo-50 py-0.5 pl-2 pr-1 text-xs font-medium text-indigo-700"
+              class="knowledge-base-multi-select-label-2"
             >
-              <span class="truncate">{{ knowledgeBase?.name || collectionName }}</span>
+              <span class="knowledge-base-multi-select-marker">{{ knowledgeBase?.name || collectionName }}</span>
               <button
                 type="button"
                 :tabindex="-1"
-                class="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm text-indigo-400 transition-colors hover:bg-indigo-100 hover:text-indigo-700"
+                class="knowledge-base-multi-select-button"
                 :aria-label="`移除 ${knowledgeBase?.name || collectionName}`"
                 @pointerdown="
                   (event) => {
@@ -122,13 +122,13 @@ watchEffectWithCleanup(
                   }
                 "
               >
-                <X class="h-3 w-3" />
+                <X class="knowledge-base-multi-select-x" />
               </button> </span></template
         ></template>
-        <ChevronDown class="ml-auto h-4 w-4 shrink-0 opacity-50" /></div></DropdownMenuTrigger
-    ><DropdownMenuContent align="start" className="w-[var(--reka-dropdown-menu-trigger-width)] p-0"
-      ><div class="flex items-center gap-2 border-b border-border px-2.5 py-2">
-        <Search class="h-4 w-4 shrink-0 text-muted-foreground" />
+        <ChevronDown class="knowledge-base-multi-select-chevron-down" /></div></DropdownMenuTrigger
+    ><DropdownMenuContent align="start" className="knowledge-base-multi-select-dropdown-menu-content"
+      ><div class="knowledge-base-multi-select-row-2">
+        <Search class="knowledge-base-multi-select-search" />
         <input
           ref="searchRef"
           :value="keyword"
@@ -144,20 +144,20 @@ watchEffectWithCleanup(
             }
           "
           placeholder="搜索知识库名称或 Collection…"
-          class="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          class="knowledge-base-multi-select-input"
         />
       </div>
       <template v-if="componentProps.knowledgeBases.length > 0"
-        ><div class="flex items-center justify-between px-2.5 py-1.5 text-xs text-muted-foreground">
+        ><div class="knowledge-base-multi-select-section-5">
           <span>
             已选
-            <span class="font-medium text-foreground">{{ componentProps.value.length }}</span> /
+            <span class="knowledge-base-multi-select-label-3">{{ componentProps.value.length }}</span> /
             {{ componentProps.knowledgeBases.length }}
           </span>
-          <div class="flex items-center gap-3">
+          <div class="knowledge-base-multi-select-row-3">
             <button
               type="button"
-              class="font-medium text-indigo-600 transition-colors hover:text-indigo-700 disabled:opacity-40"
+              class="knowledge-base-multi-select-button-2"
               :disabled="componentProps.value.length === componentProps.knowledgeBases.length"
               @click="selectAll"
             >
@@ -165,7 +165,7 @@ watchEffectWithCleanup(
             </button>
             <button
               type="button"
-              class="font-medium text-slate-500 transition-colors hover:text-slate-700 disabled:opacity-40"
+              class="knowledge-base-multi-select-button-3"
               :disabled="componentProps.value.length === 0"
               @click="clearAll"
             >
@@ -174,15 +174,15 @@ watchEffectWithCleanup(
           </div>
         </div></template
       >
-      <div class="max-h-64 overflow-y-auto p-1">
+      <div class="knowledge-base-multi-select-content">
         <template v-if="componentProps.knowledgeBases.length === 0"
-          ><div class="flex flex-col items-center gap-1 px-2 py-8 text-center">
-            <Database class="h-5 w-5 text-muted-foreground/60" />
-            <span class="text-sm text-muted-foreground">暂无可用知识库</span>
+          ><div class="knowledge-base-multi-select-stack">
+            <Database class="knowledge-base-multi-select-database" />
+            <span class="knowledge-base-multi-select-label-4">暂无可用知识库</span>
           </div></template
         ><template v-else
           ><template v-if="filtered.length === 0"
-            ><div class="px-2 py-8 text-center text-sm text-muted-foreground">
+            ><div class="knowledge-base-multi-select-section-6">
               未找到匹配「{{ keyword }}」的知识库
             </div></template
           ><template v-else
@@ -193,18 +193,18 @@ watchEffectWithCleanup(
                   (checked: boolean | 'indeterminate') => toggle(knowledgeBase.collectionName, checked === true)
                 "
                 @select="(event: Event) => event.preventDefault()"
-                className="items-start gap-3 py-2 pl-8 pr-2 data-[state=checked]:bg-indigo-50/60"
-                ><div class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate text-sm font-medium text-foreground">
+                className="knowledge-base-multi-select-dropdown-menu-checkbox-item"
+                ><div class="knowledge-base-multi-select-stack-2">
+                  <span class="knowledge-base-multi-select-label-5">
                     {{ knowledgeBase.name }}
                   </span>
-                  <span class="truncate font-mono text-xs text-muted-foreground">
+                  <span class="knowledge-base-multi-select-label-6">
                     {{ knowledgeBase.collectionName }}
                   </span>
                 </div>
                 <template v-if="typeof knowledgeBase.documentCount === 'number'"
                   ><span
-                    class="shrink-0 self-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500"
+                    class="knowledge-base-multi-select-label-7"
                   >
                     {{ knowledgeBase.documentCount }} 文档
                   </span></template
@@ -217,3 +217,323 @@ watchEffectWithCleanup(
     ></DropdownMenu
   >
 </template>
+
+<style scoped>
+:where(.knowledge-base-multi-select-row):is(.knowledge-base-multi-select-row) {
+  display: flex;
+  min-height: 2.5rem;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.375rem;
+  border-width: 1px;
+  border-color: hsl(var(--input));
+  background-color: hsl(var(--background));
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-ring-offset-color: hsl(var(--background));
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-base-multi-select-section):is(.knowledge-base-multi-select-section):focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+:where(.knowledge-base-multi-select-section):is(.knowledge-base-multi-select-section):focus-visible {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  --tw-ring-color: hsl(var(--ring));
+  --tw-ring-offset-width: 2px;
+}
+
+:where(.knowledge-base-multi-select-section-2):is(.knowledge-base-multi-select-section-2)[data-state="open"] {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  --tw-ring-color: hsl(var(--ring));
+  --tw-ring-offset-width: 2px;
+}
+
+:where(.knowledge-base-multi-select-section-3):is(.knowledge-base-multi-select-section-3) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+:where(.knowledge-base-multi-select-section-4):is(.knowledge-base-multi-select-section-4) {
+  cursor: pointer;
+}
+
+:where(.knowledge-base-multi-select-section-4):is(.knowledge-base-multi-select-section-4):hover {
+  --tw-border-opacity: 1;
+  border-color: rgb(203 213 225 / var(--tw-border-opacity, 1));
+}
+
+:where(.knowledge-base-multi-select-label):is(.knowledge-base-multi-select-label) {
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-label-2):is(.knowledge-base-multi-select-label-2) {
+  display: inline-flex;
+  max-width: 16rem;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.375rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(224 231 255 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(238 242 255 / var(--tw-bg-opacity, 1));
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  padding-left: 0.5rem;
+  padding-right: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(67 56 202 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-base-multi-select-marker):is(.knowledge-base-multi-select-marker) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.knowledge-base-multi-select-button):is(.knowledge-base-multi-select-button) {
+  display: flex;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.125rem;
+  --tw-text-opacity: 1;
+  color: rgb(129 140 248 / var(--tw-text-opacity, 1));
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-base-multi-select-button):is(.knowledge-base-multi-select-button):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(224 231 255 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(67 56 202 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-base-multi-select-x):is(.knowledge-base-multi-select-x) {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+:where(.knowledge-base-multi-select-chevron-down):is(.knowledge-base-multi-select-chevron-down) {
+  margin-left: auto;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+:global(.knowledge-base-multi-select-dropdown-menu-content) {
+  width: var(--reka-dropdown-menu-trigger-width);
+  padding: 0px;
+}
+
+:where(.knowledge-base-multi-select-row-2):is(.knowledge-base-multi-select-row-2) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom-width: 1px;
+  border-color: hsl(var(--border));
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+:where(.knowledge-base-multi-select-search):is(.knowledge-base-multi-select-search) {
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-input):is(.knowledge-base-multi-select-input) {
+  width: 100%;
+  background-color: transparent;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+:where(.knowledge-base-multi-select-input):is(.knowledge-base-multi-select-input)::placeholder {
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-section-5):is(.knowledge-base-multi-select-section-5) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-label-3):is(.knowledge-base-multi-select-label-3) {
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+:where(.knowledge-base-multi-select-row-3):is(.knowledge-base-multi-select-row-3) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:where(.knowledge-base-multi-select-button-2):is(.knowledge-base-multi-select-button-2) {
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(79 70 229 / var(--tw-text-opacity, 1));
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-base-multi-select-button-2):is(.knowledge-base-multi-select-button-2):hover {
+  --tw-text-opacity: 1;
+  color: rgb(67 56 202 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-base-multi-select-button-2):is(.knowledge-base-multi-select-button-2):disabled {
+  opacity: 0.4;
+}
+
+:where(.knowledge-base-multi-select-button-3):is(.knowledge-base-multi-select-button-3) {
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-base-multi-select-button-3):is(.knowledge-base-multi-select-button-3):hover {
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-base-multi-select-button-3):is(.knowledge-base-multi-select-button-3):disabled {
+  opacity: 0.4;
+}
+
+:where(.knowledge-base-multi-select-content):is(.knowledge-base-multi-select-content) {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+:where(.knowledge-base-multi-select-stack):is(.knowledge-base-multi-select-stack) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  text-align: center;
+}
+
+:where(.knowledge-base-multi-select-database):is(.knowledge-base-multi-select-database) {
+  height: 1.25rem;
+  width: 1.25rem;
+  color: hsl(var(--muted-foreground) / 0.6);
+}
+
+:where(.knowledge-base-multi-select-label-4):is(.knowledge-base-multi-select-label-4) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-section-6):is(.knowledge-base-multi-select-section-6) {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-dropdown-menu-checkbox-item):is(.knowledge-base-multi-select-dropdown-menu-checkbox-item) {
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  padding-left: 2rem;
+  padding-right: 0.5rem;
+}
+
+:where(.knowledge-base-multi-select-dropdown-menu-checkbox-item):is(.knowledge-base-multi-select-dropdown-menu-checkbox-item)[data-state="checked"] {
+  background-color: rgb(238 242 255 / 0.6);
+}
+
+:where(.knowledge-base-multi-select-stack-2):is(.knowledge-base-multi-select-stack-2) {
+  display: flex;
+  min-width: 0px;
+  flex: 1 1 0%;
+  flex-direction: column;
+}
+
+:where(.knowledge-base-multi-select-label-5):is(.knowledge-base-multi-select-label-5) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+:where(.knowledge-base-multi-select-label-6):is(.knowledge-base-multi-select-label-6) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.knowledge-base-multi-select-label-7):is(.knowledge-base-multi-select-label-7) {
+  flex-shrink: 0;
+  align-self: center;
+  border-radius: 9999px;
+  --tw-bg-opacity: 1;
+  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-size: 11px;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+</style>

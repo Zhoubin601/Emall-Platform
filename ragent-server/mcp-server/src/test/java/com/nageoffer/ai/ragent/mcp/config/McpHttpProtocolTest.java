@@ -19,15 +19,23 @@ package com.nageoffer.ai.ragent.mcp.config;
 
 import cn.hutool.jwt.JWT;
 import cn.hutool.jwt.signers.JWTSignerUtil;
+import com.nageoffer.ai.ragent.mcp.dao.emall.entity.EmallCouponDO;
 import com.nageoffer.ai.ragent.mcp.dao.emall.entity.EmallOrderDO;
 import com.nageoffer.ai.ragent.mcp.dao.emall.entity.EmallOrderItemDO;
+import com.nageoffer.ai.ragent.mcp.dao.emall.entity.EmallProductMatchDO;
+import com.nageoffer.ai.ragent.mcp.dao.emall.entity.EmallSkuDO;
+import com.nageoffer.ai.ragent.mcp.dao.emall.mapper.EmallCatalogMapper;
+import com.nageoffer.ai.ragent.mcp.dao.emall.mapper.EmallCouponMapper;
 import com.nageoffer.ai.ragent.mcp.dao.emall.mapper.EmallOrderItemMapper;
 import com.nageoffer.ai.ragent.mcp.dao.emall.mapper.EmallOrderMapper;
 import com.nageoffer.ai.ragent.mcp.executor.McpToolResults;
 import com.nageoffer.ai.ragent.mcp.executor.common.CurrentDateMcpExecutor;
 import com.nageoffer.ai.ragent.mcp.executor.emall.EmallLogisticsQueryMcpExecutor;
 import com.nageoffer.ai.ragent.mcp.executor.emall.EmallMcpIdentity;
+import com.nageoffer.ai.ragent.mcp.executor.emall.EmallMyCouponsMcpExecutor;
 import com.nageoffer.ai.ragent.mcp.executor.emall.EmallOrderQueryMcpExecutor;
+import com.nageoffer.ai.ragent.mcp.executor.emall.EmallProductSearchMcpExecutor;
+import com.nageoffer.ai.ragent.mcp.executor.emall.EmallSkuQueryMcpExecutor;
 import io.agentscope.core.tool.mcp.McpClientBuilder;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -52,6 +60,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -73,6 +84,12 @@ class McpHttpProtocolTest {
 
     @Autowired
     private EmallOrderItemMapper emallItems;
+
+    @Autowired
+    private EmallCatalogMapper emallCatalog;
+
+    @Autowired
+    private EmallCouponMapper emallCoupons;
 
     @Test
     void shouldDiscoverAndCallCommonToolOverHttp() {
@@ -132,6 +149,89 @@ class McpHttpProtocolTest {
         }
     }
 
+    @Test
+    void shouldSearchProductsAndReadSkuPricesOverHttp() {
+        String searchTool = "emall_search_products";
+        String skuTool = "emall_query_sku";
+        long future = Instant.now().plusSeconds(60).getEpochSecond();
+        BigDecimal budget = new BigDecimal("30.00");
+        Map<String, Object> search = Map.of("keyword", "水杯", "categoryId", 3, "maxPrice", 30, "limit", 500);
+        Map<String, Object> sku = Map.of("productId", 7, "specName", "蓝色");
+
+        try (var client = McpClientBuilder.create("emall-catalog-test")
+                .streamableHttpTransport("http://127.0.0.1:" + port + "/mcp")
+                .buildSync()) {
+            client.initialize().block(Duration.ofSeconds(5));
+            assertThat(client.listTools().block(Duration.ofSeconds(5)).stream()
+                    .filter(tool -> List.of(searchTool, skuTool).contains(tool.name())))
+                    .hasSize(2)
+                    .allSatisfy(tool -> {
+                        assertThat(tool.annotations().readOnlyHint()).isTrue();
+                        assertThat(tool.inputSchema().properties()).doesNotContainKey("userId");
+                    });
+            assertThat(client.callTool(searchTool, search).block(Duration.ofSeconds(5)).isError()).isTrue();
+            assertThat(client.callTool(skuTool, sku, assertion(searchTool, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5)).isError()).isTrue();
+            assertThat(client.callTool(skuTool, Map.of("productId", 7.5), assertion(skuTool, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5)).isError()).isTrue();
+            verifyNoInteractions(emallCatalog);
+
+            when(emallCatalog.searchProducts(eq("水杯"), eq(3L), eq(budget), any(LocalDateTime.class), eq(20)))
+                    .thenReturn(List.of(new EmallProductMatchDO(7, "运动水杯", new BigDecimal("19.90"), true)));
+            when(emallCatalog.selectSkus(eq(7L), isNull(), eq("蓝色"), any(LocalDateTime.class), eq(20)))
+                    .thenReturn(List.of(new EmallSkuDO(11, "运动水杯", "蓝色", new BigDecimal("29.90"),
+                            new BigDecimal("19.90"), 2)));
+
+            CallToolResult products = client.callTool(searchTool, search, assertion(searchTool, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5));
+            assertThat(products.isError()).isFalse();
+            assertThat(text(products)).contains("商品 ID 7", "¥19.90", "匹配规格有货", "/product/7");
+
+            CallToolResult specs = client.callTool(skuTool, sku, assertion(skuTool, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5));
+            assertThat(specs.isError()).isFalse();
+            assertThat(text(specs)).contains("蓝色", "规格 ID 11", "活动价 ¥19.90", "常规价 ¥29.90", "可售 2 件");
+        }
+    }
+
+    @Test
+    void shouldUseSignedAccountAndSubtotalToReadPrivateCouponsOverHttp() {
+        String toolId = "emall_query_my_coupons";
+        long future = Instant.now().plusSeconds(60).getEpochSecond();
+        BigDecimal subtotal = new BigDecimal("30.00");
+        try (var client = McpClientBuilder.create("emall-coupon-test")
+                .streamableHttpTransport("http://127.0.0.1:" + port + "/mcp")
+                .buildSync()) {
+            client.initialize().block(Duration.ofSeconds(5));
+            var coupon = client.listTools().block(Duration.ofSeconds(5)).stream()
+                    .filter(tool -> tool.name().equals(toolId)).findFirst().orElseThrow();
+            assertThat(coupon.annotations().readOnlyHint()).isTrue();
+            assertThat(coupon.inputSchema().properties()).containsOnlyKeys("subtotal", "limit");
+
+            Map<String, Object> query = Map.of("subtotal", 30, "userId", 42);
+            assertThat(client.callTool(toolId, query, Map.of(McpToolResults.META_USER_ID, "42"))
+                    .block(Duration.ofSeconds(5)).isError()).isTrue();
+            assertThat(client.callTool(toolId, Map.of("subtotal", -1), assertion(toolId, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5)).isError()).isTrue();
+            verifyNoInteractions(emallCoupons);
+
+            when(emallCoupons.selectUsable(eq(42L), eq(subtotal), any(LocalDateTime.class), eq(10)))
+                    .thenReturn(List.of(new EmallCouponDO("买家专享券", new BigDecimal("30.00"),
+                            new BigDecimal("5.00"), LocalDateTime.of(2026, 12, 31, 10, 0))));
+
+            CallToolResult owned = client.callTool(toolId, query, assertion(toolId, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5));
+            assertThat(owned.isError()).isFalse();
+            assertThat(text(owned)).contains("买家专享券", "满 ¥30.00 减 ¥5.00", "2026-12-31 10:00:00");
+
+            CallToolResult other = client.callTool(toolId, query, assertion(toolId, 99, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5));
+            assertThat(other.isError()).isFalse();
+            assertThat(text(other)).contains("没有满足").doesNotContain("买家专享券");
+            verify(emallCoupons).selectUsable(eq(99L), eq(subtotal), any(LocalDateTime.class), eq(10));
+        }
+    }
+
     private static Map<String, Object> assertion(String tool, long subject, long expires, String secret) {
         return Map.of(EMALL_ASSERTION, JWT.create()
                 .setPayload("aud", "emall-mcp")
@@ -147,7 +247,8 @@ class McpHttpProtocolTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-    @Import({McpServerConfig.class, EmallOrderQueryMcpExecutor.class, EmallLogisticsQueryMcpExecutor.class})
+    @Import({McpServerConfig.class, EmallOrderQueryMcpExecutor.class, EmallLogisticsQueryMcpExecutor.class,
+            EmallProductSearchMcpExecutor.class, EmallSkuQueryMcpExecutor.class, EmallMyCouponsMcpExecutor.class})
     static class Application {
 
         @Bean
@@ -158,6 +259,16 @@ class McpHttpProtocolTest {
         @Bean
         EmallOrderItemMapper emallItems() {
             return mock(EmallOrderItemMapper.class);
+        }
+
+        @Bean
+        EmallCatalogMapper emallCatalog() {
+            return mock(EmallCatalogMapper.class);
+        }
+
+        @Bean
+        EmallCouponMapper emallCoupons() {
+            return mock(EmallCouponMapper.class);
         }
 
         @Bean

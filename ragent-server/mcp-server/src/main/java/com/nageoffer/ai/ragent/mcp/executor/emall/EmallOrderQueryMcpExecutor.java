@@ -37,7 +37,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -55,7 +54,6 @@ public class EmallOrderQueryMcpExecutor {
     private static final String TOOL_ID = "emall_query_order";
     private static final int DEFAULT_LIMIT = 5;
     private static final int MAX_LIMIT = 20;
-    private static final DateTimeFormatter ORDER_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final EmallOrderMapper orderMapper;
     private final EmallOrderItemMapper orderItemMapper;
@@ -83,7 +81,7 @@ public class EmallOrderQueryMcpExecutor {
     private CallToolResult handleCall(CallToolRequest request) {
         OptionalLong userId = identity.userId(request, TOOL_ID);
         if (userId.isEmpty()) {
-            return EmallOrderSupport.loginRequired();
+            return EmallToolSupport.loginRequired();
         }
         String orderSn = EmallOrderSupport.orderSn(request);
         if (orderSn != null && orderSn.length() > EmallOrderSupport.MAX_ORDER_SN_LENGTH) {
@@ -117,7 +115,7 @@ public class EmallOrderQueryMcpExecutor {
             result.append("订单 ").append(order.orderSn()).append(" | ")
                     .append(EmallOrderSupport.orderStatus(order.status())).append(" | 金额 ¥")
                     .append(order.totalAmount().toPlainString()).append(" | 下单 ")
-                    .append(order.createTime().format(ORDER_TIME)).append('\n');
+                    .append(order.createTime().format(EmallToolSupport.MALL_TIME)).append('\n');
             for (EmallOrderItemDO item : itemsByOrder.getOrDefault(order.id(), List.of())) {
                 result.append("- ").append(StrUtil.blankToDefault(item.productName(), "未记录商品名称"));
                 if (item.productCount() != null) {

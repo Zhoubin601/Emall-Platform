@@ -16,8 +16,20 @@ const isRunning = computed(() => normalized.value === 'running')
 
 <template>
   <span :class="cn('trace-status-chip', componentProps.className)" :data-status="normalized">
-    <template v-if="isRunning"><Loader2 class="trace-status-chip-icon animate-spin" /></template
+    <template v-if="isRunning"><Loader2 class="trace-status-chip-icon trace-status-chip-loader2" /></template
     ><template v-else><span class="trace-status-chip-dot" /></template>
     <span>{{ statusLabel(componentProps.status) }}</span>
   </span>
 </template>
+
+<style scoped>
+:where(.trace-status-chip-loader2):is(.trace-status-chip-loader2) {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg)
+    }
+}
+</style>

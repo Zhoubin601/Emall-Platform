@@ -13,8 +13,8 @@ import {
 } from '@antv/g6'
 import { Circle as GCircle } from '@antv/g'
 import { Library, Loader2, Minus, Plus, RefreshCw, Search, Settings, Share2 } from 'lucide-vue-next'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button.vue'
+import { Input } from '@/components/ui/input.vue'
 import { cn } from '@/lib/utils'
 import {
   getKnowledgeGraph,
@@ -1577,8 +1577,14 @@ const renderGraph = (data: GraphView) => {
     )
   })
   // 视口缩放 / 平移后同步右下角缩放比读数，wheel、捏合、按钮触发的变换都会走到这里
-  graph.on(GraphEvent.AFTER_TRANSFORM, () => {
-    setZoomPct(Math.round(graph.getZoom() * 100))
+  graph.once(GraphEvent.AFTER_RENDER, () => {
+    const syncZoom = () => {
+      if (graphRef.value === graph && !graph.destroyed) {
+        setZoomPct(Math.round(graph.getZoom() * 100))
+      }
+    }
+    syncZoom()
+    graph.on(GraphEvent.AFTER_TRANSFORM, syncZoom)
   })
   // 点击节点聚焦：淡出无关、居中放大；再次点击同一节点 / 点击空白 / Esc 均散焦还原
   graph.on<IElementEvent>(NodeEvent.CLICK, (event) => {
@@ -1824,7 +1830,6 @@ mountEffect(() => {
     graphRef.value = null
   }
   // 仅首挂载执行，后续加载由交互触发
-  // eslint-disable-next-line react-hooks/exhaustive-deps
 })
 
 // 挂载拉知识库列表，供范围筛选；失败置空、不阻断图谱
@@ -1927,24 +1932,24 @@ watchEffectWithCleanup(
 </script>
 
 <template>
-  <div class="relative h-full w-full overflow-hidden bg-white">
+  <div class="knowledge-graph-content">
     <!-- G6 画布铺满整个视口；衬一层极淡径向渐变增加空间纵深，画布透明故渐变透出、与网格线叠成柔和台面 -->
     <div
       ref="containerRef"
-      class="h-full w-full"
+      class="knowledge-graph-section"
       :style="{
         background: 'radial-gradient(ellipse at 50% 42%, #ffffff 0%, #f4f6fa 58%, #e9edf4 100%)'
       }"
     />
 
     <!-- 左上角悬浮控件：搜索 + 范围 + 全图 + 显示设置，以及聚焦态与图例 -->
-    <div class="absolute left-4 top-4 z-10 flex max-w-[calc(100%-2rem)] flex-col gap-2">
+    <div class="knowledge-graph-stack">
       <div
-        class="flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/90 p-1.5 shadow-sm backdrop-blur"
+        class="knowledge-graph-row"
       >
-        <div class="relative w-64" @focus="handleSuggestFocus" @blur="handleSuggestBlur">
+        <div class="knowledge-graph-section-2" @focus="handleSuggestFocus" @blur="handleSuggestBlur">
           <Search
-            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            class="knowledge-graph-search"
           />
           <Input
             :value="keyword"
@@ -1957,12 +1962,12 @@ watchEffectWithCleanup(
               }
             "
             placeholder="搜索实体，回车聚焦其子图..."
-            className="h-9 rounded-xl border-transparent bg-transparent pl-9 shadow-none focus-visible:ring-0"
+            className="knowledge-graph-input"
             autoComplete="off"
           />
           <template v-if="suggestOpen && suggestions.length > 0"
             ><div
-              class="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+              class="knowledge-graph-content-2"
               @mousedown="(event) => event.preventDefault()"
             >
               <template v-for="item in suggestions" :key="item"
@@ -1974,7 +1979,7 @@ watchEffectWithCleanup(
                       handleSelectEntity(item)
                     }
                   "
-                  class="block w-full truncate px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                  class="knowledge-graph-button"
                 >
                   {{ item }}
                 </button></template
@@ -1984,38 +1989,38 @@ watchEffectWithCleanup(
         </div>
 
         <!-- 范围：按知识库 / 文档筛选子图 -->
-        <div class="relative" ref="scopePanelRef">
+        <div class="knowledge-graph-section-3" ref="scopePanelRef">
           <Button
             variant="ghost"
             size="sm"
             :className="
               cn(
-                'h-9 shrink-0 gap-1 rounded-xl px-2.5 text-slate-600',
-                scopeOpen && 'bg-slate-100 text-slate-900'
+                'knowledge-graph-button-2',
+                scopeOpen && 'knowledge-graph-button-3'
               )
             "
             @click="() => setScopeOpen((open) => !open)"
             title="按知识库 / 文档筛选"
-            ><Library class="h-4 w-4" /><span class="max-w-[7rem] truncate">{{
+            ><Library class="knowledge-graph-library" /><span class="knowledge-graph-marker">{{
               scopeLabel
             }}</span></Button
           >
           <template v-if="scopeOpen"
             ><div
-              class="absolute left-0 top-full z-20 mt-2 w-64 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg"
+              class="knowledge-graph-stack-2"
             >
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">知识库</div>
-                <div class="max-h-40 space-y-1 overflow-auto">
+                <div class="knowledge-graph-section-4">知识库</div>
+                <div class="knowledge-graph-stack-3">
                   <button
                     type="button"
                     @click="() => handleSelectKb(null)"
                     :class="
                       cn(
-                        'block w-full truncate rounded-lg border px-2.5 py-1 text-left text-sm transition',
+                        'knowledge-graph-button-4',
                         !activeKb
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                          ? 'knowledge-graph-button-5'
+                          : 'knowledge-graph-button-6'
                       )
                     "
                   >
@@ -2027,10 +2032,10 @@ watchEffectWithCleanup(
                       @click="() => handleSelectKb(kb)"
                       :class="
                         cn(
-                          'block w-full truncate rounded-lg border px-2.5 py-1 text-left text-sm transition',
+                          'knowledge-graph-button-4',
                           activeKb?.id === kb.id
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2041,20 +2046,20 @@ watchEffectWithCleanup(
               </div>
               <template v-if="activeKb"
                 ><div>
-                  <div class="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                  <div class="knowledge-graph-row-2">
                     文档
-                    <template v-if="docsLoading"><Loader2 class="h-3 w-3 animate-spin" /></template>
+                    <template v-if="docsLoading"><Loader2 class="knowledge-graph-loader2" /></template>
                   </div>
-                  <div class="max-h-40 space-y-1 overflow-auto">
+                  <div class="knowledge-graph-stack-3">
                     <button
                       type="button"
                       @click="() => handleSelectDoc(null)"
                       :class="
                         cn(
-                          'block w-full truncate rounded-lg border px-2.5 py-1 text-left text-sm transition',
+                          'knowledge-graph-button-4',
                           !activeDoc
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2066,10 +2071,10 @@ watchEffectWithCleanup(
                         @click="() => handleSelectDoc(doc)"
                         :class="
                           cn(
-                            'block w-full truncate rounded-lg border px-2.5 py-1 text-left text-sm transition',
+                            'knowledge-graph-button-4',
                             activeDoc?.id === doc.id
-                              ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                              ? 'knowledge-graph-button-5'
+                              : 'knowledge-graph-button-6'
                           )
                         "
                       >
@@ -2077,7 +2082,7 @@ watchEffectWithCleanup(
                       </button></template
                     >
                     <template v-if="!docsLoading && docs.length === 0"
-                      ><div class="px-2.5 py-1 text-xs text-slate-400">
+                      ><div class="knowledge-graph-section-5">
                         该知识库暂无文档
                       </div></template
                     >
@@ -2091,34 +2096,34 @@ watchEffectWithCleanup(
         <Button
           variant="ghost"
           size="sm"
-          className="h-9 shrink-0 gap-1 rounded-xl px-2.5 text-slate-600"
+          className="knowledge-graph-button-2"
           @click="handleReset"
           :disabled="loading"
           title="重置为全图"
-          ><RefreshCw :class="cn('h-4 w-4', loading && 'animate-spin')" />全图</Button
+          ><RefreshCw :class="cn('knowledge-graph-library', loading && 'knowledge-graph-refresh-cw')" />全图</Button
         >
 
-        <div class="relative" ref="settingsRef">
+        <div class="knowledge-graph-section-3" ref="settingsRef">
           <Button
             variant="ghost"
             size="icon"
             :className="
               cn(
-                'h-9 w-9 shrink-0 rounded-xl text-slate-500',
-                settingsOpen && 'bg-slate-100 text-slate-900'
+                'knowledge-graph-button-7',
+                settingsOpen && 'knowledge-graph-button-3'
               )
             "
             @click="() => setSettingsOpen((open) => !open)"
             title="显示设置"
-            ><Settings class="h-4 w-4"
+            ><Settings class="knowledge-graph-library"
           /></Button>
           <template v-if="settingsOpen"
             ><div
-              class="absolute right-0 top-full z-20 mt-2 w-56 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg"
+              class="knowledge-graph-stack-4"
             >
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">主题</div>
-                <div class="flex gap-1">
+                <div class="knowledge-graph-section-4">主题</div>
+                <div class="knowledge-graph-row-3">
                   <template
                     v-for="opt in [
                       {
@@ -2147,10 +2152,10 @@ watchEffectWithCleanup(
                       @click="() => handlePickTheme(opt.key)"
                       :class="
                         cn(
-                          'flex-1 rounded-lg border py-1 text-sm transition',
+                          'knowledge-graph-button-8',
                           vizThemeState === opt.key
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2160,8 +2165,8 @@ watchEffectWithCleanup(
                 </div>
               </div>
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">连线</div>
-                <div class="flex gap-1">
+                <div class="knowledge-graph-section-4">连线</div>
+                <div class="knowledge-graph-row-3">
                   <template
                     v-for="opt in [
                       {
@@ -2182,10 +2187,10 @@ watchEffectWithCleanup(
                       @click="() => handlePickEdgeCurved(opt.curved)"
                       :class="
                         cn(
-                          'flex-1 rounded-lg border py-1 text-sm transition',
+                          'knowledge-graph-button-8',
                           edgeCurvedState === opt.curved
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2195,8 +2200,8 @@ watchEffectWithCleanup(
                 </div>
               </div>
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">箭头</div>
-                <div class="flex gap-1">
+                <div class="knowledge-graph-section-4">箭头</div>
+                <div class="knowledge-graph-row-3">
                   <template
                     v-for="opt in [
                       {
@@ -2217,10 +2222,10 @@ watchEffectWithCleanup(
                       @click="() => handlePickEdgeArrow(opt.arrow)"
                       :class="
                         cn(
-                          'flex-1 rounded-lg border py-1 text-sm transition',
+                          'knowledge-graph-button-8',
                           edgeArrowState === opt.arrow
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2230,8 +2235,8 @@ watchEffectWithCleanup(
                 </div>
               </div>
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">布局</div>
-                <div class="flex gap-1">
+                <div class="knowledge-graph-section-4">布局</div>
+                <div class="knowledge-graph-row-3">
                   <template
                     v-for="opt in [
                       {
@@ -2249,10 +2254,10 @@ watchEffectWithCleanup(
                       @click="() => handleLayoutChange(opt.key as 'd3-force' | 'concentric')"
                       :class="
                         cn(
-                          'flex-1 rounded-lg border py-1 text-sm transition',
+                          'knowledge-graph-button-8',
                           layoutType === opt.key
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2262,18 +2267,18 @@ watchEffectWithCleanup(
                 </div>
               </div>
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">深度</div>
-                <div class="flex gap-1">
+                <div class="knowledge-graph-section-4">深度</div>
+                <div class="knowledge-graph-row-3">
                   <template v-for="value in ['1', '2', '3']" :key="value"
                     ><button
                       type="button"
                       @click="() => handleDepthChange(value)"
                       :class="
                         cn(
-                          'flex-1 rounded-lg border py-1 text-sm transition',
+                          'knowledge-graph-button-8',
                           depth === value
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2283,18 +2288,18 @@ watchEffectWithCleanup(
                 </div>
               </div>
               <div>
-                <div class="mb-1.5 text-xs font-medium text-slate-500">节点上限</div>
-                <div class="flex gap-1">
+                <div class="knowledge-graph-section-4">节点上限</div>
+                <div class="knowledge-graph-row-3">
                   <template v-for="value in ['100', '200', '500']" :key="value"
                     ><button
                       type="button"
                       @click="() => handleLimitChange(value)"
                       :class="
                         cn(
-                          'flex-1 rounded-lg border py-1 text-sm transition',
+                          'knowledge-graph-button-8',
                           limit === value
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            ? 'knowledge-graph-button-5'
+                            : 'knowledge-graph-button-6'
                         )
                       "
                     >
@@ -2310,7 +2315,7 @@ watchEffectWithCleanup(
 
       <template v-if="activeEntity"
         ><span
-          class="w-fit rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs text-indigo-600 shadow-sm"
+          class="knowledge-graph-label"
         >
           聚焦：{{ activeEntity }}
         </span></template
@@ -2320,38 +2325,38 @@ watchEffectWithCleanup(
     <!-- 右上角统计：含截断提示，替代原琥珀横幅 -->
     <template v-if="stats"
       ><div
-        class="absolute right-4 top-4 z-10 rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-xs text-slate-500 shadow-sm backdrop-blur"
+        class="knowledge-graph-section-6"
       >
         {{ stats.nodes }} 实体 · {{ stats.edges }} 关系
-        <template v-if="view?.truncated"><span class="text-amber-600"> · 已截断</span></template>
+        <template v-if="view?.truncated"><span class="knowledge-graph-label-2"> · 已截断</span></template>
       </div></template
     >
 
     <!-- 底部聚焦提示：点击节点后出现，指引退出方式 -->
     <template v-if="focusName"
       ><div
-        class="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-xs text-slate-500 shadow-sm backdrop-blur"
+        class="knowledge-graph-section-7"
       >
-        聚焦 <span class="font-medium text-slate-700">{{ focusName }}</span> · Esc 或点击空白退出
+        聚焦 <span class="knowledge-graph-label-3">{{ focusName }}</span> · Esc 或点击空白退出
       </div></template
     >
 
     <!-- 右下角缩放控制：叠在缩略图上方，手动放大 / 缩小 / 重置比例 -->
     <div
-      class="absolute bottom-40 right-4 z-10 flex w-9 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur"
+      class="knowledge-graph-stack-5"
     >
       <button
         type="button"
         @click="handleZoomIn"
-        class="flex h-8 w-full items-center justify-center text-slate-600 transition hover:bg-slate-100"
+        class="knowledge-graph-button-9"
         title="放大"
       >
-        <Plus class="h-4 w-4" />
+        <Plus class="knowledge-graph-library" />
       </button>
       <button
         type="button"
         @click="handleZoomReset"
-        class="w-full border-y border-slate-200 py-1 text-center text-[10px] tabular-nums text-slate-500 transition hover:bg-slate-100"
+        class="knowledge-graph-button-10"
         title="重置为 100%"
       >
         {{ zoomPct }}%
@@ -2359,34 +2364,563 @@ watchEffectWithCleanup(
       <button
         type="button"
         @click="handleZoomOut"
-        class="flex h-8 w-full items-center justify-center text-slate-600 transition hover:bg-slate-100"
+        class="knowledge-graph-button-9"
         title="缩小"
       >
-        <Minus class="h-4 w-4" />
+        <Minus class="knowledge-graph-library" />
       </button>
     </div>
 
     <template v-if="loading"
-      ><div class="absolute inset-0 flex items-center justify-center bg-white/60">
-        <Loader2 class="h-6 w-6 animate-spin text-indigo-500" /></div
+      ><div class="knowledge-graph-section-8">
+        <Loader2 class="knowledge-graph-loader2-2" /></div
     ></template>
 
     <template v-if="errorMsg"
-      ><div class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
-        <Share2 class="h-10 w-10 text-slate-300" />
-        <p class="text-sm text-slate-500">{{ errorMsg }}</p>
-        <p class="text-xs text-slate-400">
+      ><div class="knowledge-graph-stack-6">
+        <Share2 class="knowledge-graph-share2" />
+        <p class="knowledge-graph-text">{{ errorMsg }}</p>
+        <p class="knowledge-graph-text-2">
           请确认已部署 LightRAG 图谱栈，并在后端开启 rag.graph.type=lightrag
         </p>
       </div></template
     >
 
     <template v-if="isEmpty"
-      ><div class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
-        <Share2 class="h-10 w-10 text-slate-300" />
-        <p class="text-sm text-slate-500">暂无图谱数据</p>
-        <p class="text-xs text-slate-400">导入并索引文档后，图谱将自动构建</p>
+      ><div class="knowledge-graph-stack-6">
+        <Share2 class="knowledge-graph-share2" />
+        <p class="knowledge-graph-text">暂无图谱数据</p>
+        <p class="knowledge-graph-text-2">导入并索引文档后，图谱将自动构建</p>
       </div></template
     >
   </div>
 </template>
+
+<style scoped>
+:where(.knowledge-graph-content):is(.knowledge-graph-content) {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+}
+
+:where(.knowledge-graph-section):is(.knowledge-graph-section) {
+  height: 100%;
+  width: 100%;
+}
+
+:where(.knowledge-graph-stack):is(.knowledge-graph-stack) {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  z-index: 10;
+  display: flex;
+  max-width: calc(100% - 2rem);
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+:where(.knowledge-graph-row):is(.knowledge-graph-row) {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  background-color: rgb(255 255 255 / 0.9);
+  padding: 0.375rem;
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  --tw-backdrop-blur: blur(8px);
+  -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+}
+
+:where(.knowledge-graph-section-2):is(.knowledge-graph-section-2) {
+  position: relative;
+  width: 16rem;
+}
+
+:where(.knowledge-graph-search):is(.knowledge-graph-search) {
+  pointer-events: none;
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  height: 1rem;
+  width: 1rem;
+  --tw-translate-y: -50%;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-input):is(.knowledge-graph-input) {
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  border-color: transparent;
+  background-color: transparent;
+  padding-left: 2.25rem;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+:where(.knowledge-graph-input):is(.knowledge-graph-input):focus-visible {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+:where(.knowledge-graph-content-2):is(.knowledge-graph-content-2) {
+  position: absolute;
+  z-index: 20;
+  margin-top: 0.25rem;
+  max-height: 16rem;
+  width: 100%;
+  overflow: auto;
+  border-radius: 0.75rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  --tw-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --tw-shadow-colored: 0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+:where(.knowledge-graph-button):is(.knowledge-graph-button) {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-button):is(.knowledge-graph-button):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
+}
+
+:where(.knowledge-graph-section-3):is(.knowledge-graph-section-3) {
+  position: relative;
+}
+
+:where(.knowledge-graph-button-2):is(.knowledge-graph-button-2) {
+  height: 2.25rem;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  border-radius: 0.75rem;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-button-3):is(.knowledge-graph-button-3) {
+  --tw-bg-opacity: 1;
+  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(15 23 42 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-library):is(.knowledge-graph-library) {
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.knowledge-graph-marker):is(.knowledge-graph-marker) {
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.knowledge-graph-stack-2):is(.knowledge-graph-stack-2) {
+  position: absolute;
+  left: 0px;
+  top: 100%;
+  z-index: 20;
+  margin-top: 0.5rem;
+  width: 16rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+  padding: 0.75rem;
+  --tw-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --tw-shadow-colored: 0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+:where(.knowledge-graph-stack-2):is(.knowledge-graph-stack-2) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+
+:where(.knowledge-graph-section-4):is(.knowledge-graph-section-4) {
+  margin-bottom: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-stack-3):is(.knowledge-graph-stack-3) {
+  max-height: 10rem;
+  overflow: auto;
+}
+
+:where(.knowledge-graph-stack-3):is(.knowledge-graph-stack-3) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));
+}
+
+:where(.knowledge-graph-button-4):is(.knowledge-graph-button-4) {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-graph-button-5):is(.knowledge-graph-button-5) {
+  --tw-border-opacity: 1;
+  border-color: rgb(99 102 241 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(238 242 255 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(79 70 229 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-button-6):is(.knowledge-graph-button-6) {
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-button-6):is(.knowledge-graph-button-6):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
+}
+
+:where(.knowledge-graph-row-2):is(.knowledge-graph-row-2) {
+  margin-bottom: 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-loader2):is(.knowledge-graph-loader2) {
+  height: 0.75rem;
+  width: 0.75rem;
+  animation: spin 1s linear infinite;
+}
+
+:where(.knowledge-graph-section-5):is(.knowledge-graph-section-5) {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-refresh-cw):is(.knowledge-graph-refresh-cw) {
+  animation: spin 1s linear infinite;
+}
+
+:where(.knowledge-graph-button-7):is(.knowledge-graph-button-7) {
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-stack-4):is(.knowledge-graph-stack-4) {
+  position: absolute;
+  right: 0px;
+  top: 100%;
+  z-index: 20;
+  margin-top: 0.5rem;
+  width: 14rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+  padding: 0.75rem;
+  --tw-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --tw-shadow-colored: 0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+:where(.knowledge-graph-stack-4):is(.knowledge-graph-stack-4) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+
+:where(.knowledge-graph-row-3):is(.knowledge-graph-row-3) {
+  display: flex;
+  gap: 0.25rem;
+}
+
+:where(.knowledge-graph-button-8):is(.knowledge-graph-button-8) {
+  flex: 1 1 0%;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-graph-label):is(.knowledge-graph-label) {
+  width: fit-content;
+  border-radius: 9999px;
+  --tw-bg-opacity: 1;
+  background-color: rgb(238 242 255 / var(--tw-bg-opacity, 1));
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(79 70 229 / var(--tw-text-opacity, 1));
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+:where(.knowledge-graph-section-6):is(.knowledge-graph-section-6) {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  z-index: 10;
+  border-radius: 9999px;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  background-color: rgb(255 255 255 / 0.9);
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  --tw-backdrop-blur: blur(8px);
+  -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+}
+
+:where(.knowledge-graph-label-2):is(.knowledge-graph-label-2) {
+  --tw-text-opacity: 1;
+  color: rgb(217 119 6 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-section-7):is(.knowledge-graph-section-7) {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 10;
+  --tw-translate-x: -50%;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+  border-radius: 9999px;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  background-color: rgb(255 255 255 / 0.9);
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  --tw-backdrop-blur: blur(8px);
+  -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+}
+
+:where(.knowledge-graph-label-3):is(.knowledge-graph-label-3) {
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-stack-5):is(.knowledge-graph-stack-5) {
+  position: absolute;
+  bottom: 10rem;
+  right: 1rem;
+  z-index: 10;
+  display: flex;
+  width: 2.25rem;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  background-color: rgb(255 255 255 / 0.9);
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  --tw-backdrop-blur: blur(8px);
+  -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+}
+
+:where(.knowledge-graph-button-9):is(.knowledge-graph-button-9) {
+  display: flex;
+  height: 2rem;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-graph-button-9):is(.knowledge-graph-button-9):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
+}
+
+:where(.knowledge-graph-button-10):is(.knowledge-graph-button-10) {
+  width: 100%;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  text-align: center;
+  font-size: 10px;
+  --tw-numeric-spacing: tabular-nums;
+  font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction);
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.knowledge-graph-button-10):is(.knowledge-graph-button-10):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
+}
+
+:where(.knowledge-graph-section-8):is(.knowledge-graph-section-8) {
+  position: absolute;
+  inset: 0px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(255 255 255 / 0.6);
+}
+
+:where(.knowledge-graph-loader2-2):is(.knowledge-graph-loader2-2) {
+  height: 1.5rem;
+  width: 1.5rem;
+  animation: spin 1s linear infinite;
+  --tw-text-opacity: 1;
+  color: rgb(99 102 241 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-stack-6):is(.knowledge-graph-stack-6) {
+  position: absolute;
+  inset: 0px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+:where(.knowledge-graph-share2):is(.knowledge-graph-share2) {
+  height: 2.5rem;
+  width: 2.5rem;
+  --tw-text-opacity: 1;
+  color: rgb(203 213 225 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-text):is(.knowledge-graph-text) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.knowledge-graph-text-2):is(.knowledge-graph-text-2) {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg)
+    }
+}
+</style>

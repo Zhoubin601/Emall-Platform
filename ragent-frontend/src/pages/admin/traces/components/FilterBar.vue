@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { RefreshCw, Search } from 'lucide-vue-next'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button.vue'
+import { Input } from '@/components/ui/input.vue'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from '@/components/ui/select'
+} from '@/components/ui/select.vue'
 import {
   STATUS_OPTIONS,
   type TraceFilters,
@@ -93,12 +93,12 @@ const componentProps = defineProps<FilterBarProps>()
               className="trace-list-btn trace-list-btn-refresh"
               variant="outline"
               @click="componentProps.onRefresh"
-              ><RefreshCw class="h-4 w-4" />刷新</Button
+              ><RefreshCw class="filter-bar-refresh-cw" />刷新</Button
             >
             <Button
               className="trace-list-btn trace-list-btn-primary"
               @click="componentProps.onSearch"
-              ><Search class="h-4 w-4" />查询</Button
+              ><Search class="filter-bar-refresh-cw" />查询</Button
             >
           </div>
         </div>
@@ -106,3 +106,10 @@ const componentProps = defineProps<FilterBarProps>()
     </div>
   </div>
 </template>
+
+<style scoped>
+:where(.filter-bar-refresh-cw):is(.filter-bar-refresh-cw) {
+  height: 1rem;
+  width: 1rem;
+}
+</style>

@@ -84,9 +84,21 @@ npm.cmd --prefix ragent-frontend run dev
 
 在仓库根目录 `.env` 和 `mall-backend/.env` 中设置相同的 `RAGENT_SSO_SECRET`。两个后端重新启动后，从买家商城首页的「客户服务 → 咨询 AI 客服」进入。Ragent 后端默认通过 `http://localhost:8080` 访问商城后端，可在根目录 `.env` 中用 `MALL_SSO_BASE_URL` 指定其他地址。
 
-商城客服的订单和发货状态查询由现有 MCP 服务提供。启用方法和修改记录见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
+商城客服的订单、发货状态、商品、规格库存和个人优惠券查询由现有 MCP 服务提供。启用方法和修改记录见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
 
 本地跨站跳转沿用当前浏览器的主机名，商城和 Ragent 分别使用 `5173` 和 `5175`。部署到自定义端口或不同域名时，在 `emall-client/.env` 中设置 `VITE_RAGENT_ORIGIN`，在 `ragent-frontend/.env` 中设置 `VITE_MALL_ORIGIN`，然后重新构建各自的前端。填写浏览器可访问的完整来源，例如 `https://agent.example.com`。
+
+### 6. 导入商城客服知识库
+
+在 Ragent 管理后台创建「E-MALL 商城客服」知识库，将 [商城 FAQ](ragent-server/resources/docs/knowledge/biz/emall/) 下的 7 篇 Markdown 文档上传，处理模式选「直接分块」。分块成功后，可在商城 AI 客服中试问「满多少免运费」「已发货怎么申请售后」和「换设备后购物车怎么没了」。
+
+也可以在仓库根目录运行以下脚本批量导入。执行前将 Ragent 管理员令牌设置为 `RAGENT_ADMIN_TOKEN`，或设置 `RAGENT_ADMIN_USERNAME` 和 `RAGENT_ADMIN_PASSWORD`。
+
+```powershell
+node scripts/import-emall-knowledge.mjs
+```
+
+脚本默认连接 `http://127.0.0.1:9090/api/ragent`，可用 `RAGENT_API_BASE_URL` 指定其他地址。有现成的商城知识库时，可以通过 `RAGENT_EMALL_KB_ID` 指向该知识库。再次执行会复用同名文档，并检查分块状态和数量。
 
 ## 文档与来源
 

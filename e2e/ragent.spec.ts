@@ -3,13 +3,31 @@ import { expect, test } from '@playwright/test'
 const user = { userId: 'smoke-user', username: 'admin', role: 'admin', token: 'smoke-token' }
 
 test('Ragent 可打开历史会话、操作侧栏并发送 Agent 流式消息', async ({ page }) => {
+  const question = '我刚在 E-MALL 买的机械键盘发货了吗？帮我看看订单号和金额。'
+  const answer = '你买的机械键盘已发货，目前待收货。'
   await page.route('https://api.github.com/**', (route) => route.fulfill({ json: { stargazers_count: 1 } }))
   await page.route('**/api/ragent/**', async (route) => {
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/agent/v1/chat')) {
       const events = [
         ['meta', { conversationId: 'smoke-conversation', taskId: 'smoke-task' }],
-        ['message', { type: 'answer', delta: '迁移验证回答' }],
+        ['block', {
+          kind: 'tool',
+          toolCallId: 'order',
+          name: 'emall_query_order',
+          displayName: 'E-MALL 商城订单查询',
+          status: 'done',
+          result: '订单 DEMO202612020001 | 已发货（待收货） | 金额 ¥499.00',
+        }],
+        ['block', {
+          kind: 'tool',
+          toolCallId: 'logistics',
+          name: 'emall_query_logistics',
+          displayName: 'E-MALL 商城发货状态',
+          status: 'done',
+          result: '订单 DEMO202612020001 当前状态：已发货（待收货）。',
+        }],
+        ['message', { type: 'answer', delta: answer }],
         ['finish', { messageId: 'smoke-answer', messageStatus: 'NORMAL' }],
         ['done', '[DONE]'],
       ]
@@ -50,11 +68,26 @@ test('Ragent 可打开历史会话、操作侧栏并发送 Agent 流式消息', 
 
   await page.getByRole('button', { name: /新建会话/ }).click()
   await expect(page).toHaveURL(/\/chat$/)
+  const demo = page.locator('.agent-empty-demo')
+  await expect(demo).toContainText('模拟示例')
+  await expect(demo.getByText(question, { exact: true })).toBeVisible()
+  await expect(demo.getByText('emall_query_order', { exact: true })).toBeVisible()
+  await expect(demo.getByText('emall_query_logistics', { exact: true })).toBeVisible()
+  await expect(demo).toContainText('¥499.00')
+
   const message = page.getByRole('textbox', { name: '消息', exact: true })
-  await message.fill('迁移测试')
+  const sent = page.waitForRequest((request) => {
+    const url = new URL(request.url())
+    return url.pathname.endsWith('/agent/v1/chat') && url.searchParams.get('question') === question
+  })
+  await message.fill(question)
   await message.press('Enter')
+  await sent
   await expect(page).toHaveURL(/\/chat\/smoke-conversation$/)
-  await expect(page.getByText('迁移验证回答', { exact: true })).toBeVisible()
+  await expect(demo).toBeHidden()
+  await expect(page.getByText('emall_query_order', { exact: true })).toBeVisible()
+  await expect(page.getByText('emall_query_logistics', { exact: true })).toBeVisible()
+  await expect(page.getByText(answer, { exact: true })).toBeVisible()
 })
 
 test('Ragent 确认删除自建智能体后发出请求并刷新列表', async ({ page }) => {
@@ -92,4 +125,97 @@ test('Ragent 确认删除自建智能体后发出请求并刷新列表', async (
   await deletion
   await expect(custom).toBeHidden()
   await expect(page.getByRole('heading', { name: '默认助手' })).toBeVisible()
+})
+
+test('后台通过 Vue Router 导航并在返回文档列表时恢复页码', async ({ page }) => {
+  const kb = { id: 'kb', name: '路由测试知识库', collectionName: 'router_kb', docCount: 12 }
+  const doc = { id: 'doc', kbId: 'kb', docName: '路由测试文档', fileType: 'txt', enabled: 1 }
+  const list = (records: unknown[], current = 1, total = records.length) => ({
+    records, current, total, size: 10, pages: Math.ceil(total / 10)
+  })
+  await page.addInitScript(({ token, ...profile }) => {
+    localStorage.setItem('ragent_token', token)
+    localStorage.setItem('ragent_user', JSON.stringify(profile))
+  }, user)
+  await page.route('https://api.github.com/**', route => route.fulfill({ json: { stargazers_count: 1 } }))
+  await page.route('**/api/ragent/**', async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.replace(/^\/api\/ragent/, '')
+    let data: unknown = []
+    if (path === '/user/me') data = user
+    if (path === '/knowledge-base') data = list([kb])
+    if (path === '/knowledge-base/kb') data = kb
+    if (path === '/knowledge-base/kb/docs') {
+      data = list([doc], Number(url.searchParams.get('current') ?? 1), 12)
+    }
+    if (path === '/knowledge-base/docs/doc') data = doc
+    if (path === '/knowledge-base/docs/doc/chunks') data = list([])
+    await route.fulfill({ json: { code: '0', data } })
+  })
+
+  await page.goto('/admin/knowledge')
+  const knowledgeBase = page.getByRole('button', { name: '路由测试知识库', exact: true })
+  await expect(knowledgeBase).toBeVisible()
+  await page.evaluate(() => { document.documentElement.dataset.routerTest = 'mounted' })
+  await knowledgeBase.click()
+  await expect(page).toHaveURL(/\/admin\/knowledge\/kb$/)
+
+  const docsOnPageTwo = () => page.waitForResponse((response) => {
+    const url = new URL(response.url())
+    return url.pathname.endsWith('/knowledge-base/kb/docs') && url.searchParams.get('current') === '2'
+  })
+  const secondPage = docsOnPageTwo()
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
+  await secondPage
+  await expect(page).toHaveURL(/\/admin\/knowledge\/kb$/)
+  await page.getByRole('button', { name: '路由测试文档', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin\/knowledge\/kb\/docs\/doc$/)
+
+  const restored = docsOnPageTwo()
+  await page.getByRole('button', { name: '返回文档', exact: true }).click()
+  await restored
+  await expect(page).toHaveURL(/\/admin\/knowledge\/kb$/)
+  await expect(page.getByRole('button', { name: '下一页', exact: true })).toBeDisabled()
+  await expect(page.locator('html')).toHaveAttribute('data-router-test', 'mounted')
+})
+
+test('意图编辑模板保留校验、更新请求和返回列表', async ({ page }) => {
+  const child = { id: 22, name: '发货进度', intentCode: 'shipping', parentCode: 'order', level: 1, kind: 1 }
+  const intent = { id: 21, name: '订单查询', intentCode: 'order', level: 0, kind: 1, enabled: 1, children: [child] }
+  await page.addInitScript(({ token, ...profile }) => {
+    localStorage.setItem('ragent_token', token)
+    localStorage.setItem('ragent_user', JSON.stringify(profile))
+  }, user)
+  await page.route('https://api.github.com/**', route => route.fulfill({ json: { stargazers_count: 1 } }))
+  await page.route('**/api/ragent/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    let data: unknown = []
+    if (path.endsWith('/user/me')) data = user
+    if (path.endsWith('/intent-tree/trees')) data = [intent]
+    if (path.endsWith('/knowledge-base')) data = { records: [], total: 0, current: 1, pages: 0 }
+    await route.fulfill({ json: { code: '0', data } })
+  })
+
+  await page.goto('/admin/intent-tree?intentCode=order')
+  await expect(page.getByText(child.name, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '收起节点' }).click()
+  await expect(page.getByText(child.name, { exact: true })).toBeHidden()
+  await page.getByRole('button', { name: '展开节点' }).click()
+  await expect(page.getByText(child.name, { exact: true })).toBeVisible()
+
+  await page.goto('/admin/intent-list/21/edit')
+  const name = page.getByPlaceholder('例如：OA系统')
+  await expect(name).toHaveValue(intent.name)
+  const save = page.getByRole('button', { name: '保存修改' })
+  await name.clear()
+  await save.click()
+  await expect(page.getByText('请输入节点名称', { exact: true })).toBeVisible()
+
+  await name.fill('订单与发货查询')
+  const update = page.waitForRequest(request =>
+    request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/intent-tree/21')
+  )
+  await save.click()
+  expect((await update).postDataJSON()).toMatchObject({ name: '订单与发货查询', enabled: 1 })
+  await expect(page).toHaveURL(/\/admin\/intent-list$/)
 })

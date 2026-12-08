@@ -11,6 +11,7 @@ spring:
 ragent:
   emall:
     enabled: ${EMALL_MCP_ENABLED:false}
+    store-origin: ${EMALL_MCP_STORE_ORIGIN:http://localhost:5173}
     datasource:
       url: ${EMALL_MCP_MYSQL_URL:}
       username: ${EMALL_MCP_MYSQL_USERNAME:}

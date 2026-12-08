@@ -5,7 +5,7 @@ import type { CompletionPayload, FeedbackValue, Message, MessageDeltaPayload, Se
 import { listMessages, listSessions, deleteSession as deleteSessionRequest, renameSession as renameSessionRequest } from "@/services/sessionService";
 import { stopTask, submitFeedback, cancelFeedback, generateRecommendedQuestions } from "@/services/chatService";
 import { buildQuery } from "@/utils/helpers";
-import { createStreamResponse } from "@/hooks/useStreamResponse";
+import { createStreamResponse } from "@/services/streaming/workflowStream";
 import { storage } from "@/utils/storage";
 interface ChatState {
   sessions: Session[];

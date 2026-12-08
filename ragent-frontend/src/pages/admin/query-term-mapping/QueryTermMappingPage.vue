@@ -3,7 +3,7 @@ import { refSetter, watchEffectWithCleanup } from '@/composables/component'
 import { computed, shallowRef } from 'vue'
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,8 +13,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from '@/components/ui/alert-dialog'
-import { Card, CardContent } from '@/components/ui/card'
+} from '@/components/ui/alert-dialog.vue'
+import { Card, CardContent } from '@/components/ui/card.vue'
 import {
   Dialog,
   DialogContent,
@@ -22,8 +22,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+} from '@/components/ui/dialog.vue'
+import { Input } from '@/components/ui/input.vue'
 import {
   Table,
   TableBody,
@@ -31,15 +31,15 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '@/components/ui/table'
+} from '@/components/ui/table.vue'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from '@/components/ui/select'
-import { Badge } from '@/components/ui/badge'
+} from '@/components/ui/select.vue'
+import { Badge } from '@/components/ui/badge.vue'
 import type { PageResult, QueryTermMapping } from '@/services/queryTermMappingService'
 import {
   createQueryTermMapping,
@@ -48,7 +48,7 @@ import {
   updateQueryTermMapping
 } from '@/services/queryTermMappingService'
 import { getErrorMessage } from '@/utils/error'
-import { RelativeTime } from '@/components/RelativeTime'
+import RelativeTime from '@/components/common/RelativeTime.vue'
 const PAGE_SIZE = 10
 const MATCH_TYPE_OPTIONS = [
   {
@@ -233,49 +233,49 @@ watchEffectWithCleanup(
           @input="(event) => setSearchKeyword((event.target as HTMLInputElement).value)"
           @keydown="(event) => event.key === 'Enter' && handleSearch()"
           placeholder="搜索原始词/目标词"
-          className="w-[240px]"
+          className="query-term-mapping-input"
         />
         <Button variant="outline" @click="handleSearch">搜索</Button>
         <Button variant="outline" @click="handleRefresh"
-          ><RefreshCw class="w-4 h-4 mr-2" />刷新</Button
+          ><RefreshCw class="query-term-mapping-refresh-cw" />刷新</Button
         >
         <Button className="admin-primary-gradient" @click="openCreateDialog"
-          ><Plus class="w-4 h-4 mr-2" />新增映射</Button
+          ><Plus class="query-term-mapping-refresh-cw" />新增映射</Button
         >
       </div>
     </div>
 
     <Card
-      ><CardContent className="pt-6"
+      ><CardContent className="query-term-mapping-card-content"
         ><template v-if="loading"
-          ><div class="text-center py-8 text-muted-foreground">加载中...</div></template
+          ><div class="query-term-mapping-section">加载中...</div></template
         ><template v-else
           ><template v-if="records.length === 0"
-            ><div class="text-center py-8 text-muted-foreground">
+            ><div class="query-term-mapping-section">
               暂无映射规则，点击上方按钮新增
             </div></template
           ><template v-else
-            ><Table className="min-w-[980px]"
+            ><Table className="query-term-mapping-table"
               ><TableHeader
                 ><TableRow
-                  ><TableHead className="w-[170px]">原始词</TableHead
-                  ><TableHead className="w-[170px]">目标词</TableHead
-                  ><TableHead className="w-[100px]">匹配类型</TableHead
-                  ><TableHead className="w-[80px]">优先级</TableHead
-                  ><TableHead className="w-[80px]">状态</TableHead
-                  ><TableHead className="w-[180px]">备注</TableHead
-                  ><TableHead className="w-[160px]">创建时间</TableHead
-                  ><TableHead className="w-[160px]">更新时间</TableHead
-                  ><TableHead className="w-[150px] text-left">操作</TableHead></TableRow
+                  ><TableHead className="query-term-mapping-table-head">原始词</TableHead
+                  ><TableHead className="query-term-mapping-table-head">目标词</TableHead
+                  ><TableHead className="query-term-mapping-table-head-2">匹配类型</TableHead
+                  ><TableHead className="query-term-mapping-table-head-3">优先级</TableHead
+                  ><TableHead className="query-term-mapping-table-head-3">状态</TableHead
+                  ><TableHead className="query-term-mapping-table-head-4">备注</TableHead
+                  ><TableHead className="query-term-mapping-table-head-5">创建时间</TableHead
+                  ><TableHead className="query-term-mapping-table-head-5">更新时间</TableHead
+                  ><TableHead className="query-term-mapping-table-head-6">操作</TableHead></TableRow
                 ></TableHeader
               ><TableBody
                 ><template v-for="item in records" :key="item.id"
                   ><TableRow
                     ><TableCell
-                      className="font-medium max-w-[160px] truncate"
+                      className="query-term-mapping-table-cell"
                       :title="item.sourceTerm"
                       >{{ item.sourceTerm }}</TableCell
-                    ><TableCell className="max-w-[160px] truncate" :title="item.targetTerm">{{
+                    ><TableCell className="query-term-mapping-table-cell-2" :title="item.targetTerm">{{
                       item.targetTerm
                     }}</TableCell
                     ><TableCell
@@ -288,22 +288,22 @@ watchEffectWithCleanup(
                         item.enabled ? '启用' : '禁用'
                       }}</Badge></TableCell
                     ><TableCell
-                      className="max-w-[160px] truncate text-muted-foreground"
+                      className="query-term-mapping-table-cell-3"
                       :title="item.remark || ''"
                       >{{ item.remark || '-' }}</TableCell
                     ><TableCell><RelativeTime :value="item.createTime" /></TableCell
                     ><TableCell><RelativeTime :value="item.updateTime" /></TableCell
-                    ><TableCell className="text-center"
-                      ><div class="flex justify-center gap-2">
+                    ><TableCell className="query-term-mapping-table-cell-4"
+                      ><div class="query-term-mapping-row">
                         <Button variant="outline" size="sm" @click="() => openEditDialog(item)"
-                          ><Pencil class="w-4 h-4 mr-0.5" />编辑</Button
+                          ><Pencil class="query-term-mapping-pencil" />编辑</Button
                         >
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
+                          className="query-term-mapping-button"
                           @click="() => setDeleteTarget(item)"
-                          ><Trash2 class="w-4 h-4 mr-0.5" />删除</Button
+                          ><Trash2 class="query-term-mapping-pencil" />删除</Button
                         >
                       </div></TableCell
                     ></TableRow
@@ -317,9 +317,9 @@ watchEffectWithCleanup(
     >
 
     <template v-if="pageData"
-      ><div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+      ><div class="query-term-mapping-row-2">
         <span>共 {{ pageData.total }} 条</span>
-        <div class="flex items-center gap-2">
+        <div class="query-term-mapping-row-3">
           <Button
             variant="outline"
             size="sm"
@@ -350,7 +350,7 @@ watchEffectWithCleanup(
           ><AlertDialogCancel>取消</AlertDialogCancel
           ><AlertDialogAction
             @click="handleDelete"
-            className="bg-destructive text-destructive-foreground"
+            className="query-term-mapping-alert-dialog-action"
             >删除</AlertDialogAction
           ></AlertDialogFooter
         ></AlertDialogContent
@@ -367,16 +367,16 @@ watchEffectWithCleanup(
             item: open ? prev.item : null
           }))
       "
-      ><DialogContent className="sm:max-w-[520px]"
+      ><DialogContent className="query-term-mapping-dialog-content"
         ><DialogHeader
           ><DialogTitle>{{
             dialogState.mode === 'create' ? '新增映射规则' : '编辑映射规则'
           }}</DialogTitle
           ><DialogDescription>配置查询归一化的关键词映射</DialogDescription></DialogHeader
         >
-        <div class="space-y-4">
-          <div class="space-y-2">
-            <label class="text-sm font-medium">原始词 *</label>
+        <div class="query-term-mapping-stack">
+          <div class="query-term-mapping-stack-2">
+            <label class="query-term-mapping-label">原始词 *</label>
             <Input
               :value="form.sourceTerm"
               @input="
@@ -389,8 +389,8 @@ watchEffectWithCleanup(
               placeholder="用户输入的原始关键词"
             />
           </div>
-          <div class="space-y-2">
-            <label class="text-sm font-medium">目标词 *</label>
+          <div class="query-term-mapping-stack-2">
+            <label class="query-term-mapping-label">目标词 *</label>
             <Input
               :value="form.targetTerm"
               @input="
@@ -403,9 +403,9 @@ watchEffectWithCleanup(
               placeholder="归一化后的目标关键词"
             />
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="space-y-2">
-              <label class="text-sm font-medium">匹配类型</label>
+          <div class="query-term-mapping-grid">
+            <div class="query-term-mapping-stack-2">
+              <label class="query-term-mapping-label">匹配类型</label>
               <Select
                 :modelValue="String(form.matchType)"
                 @update:model-value="
@@ -423,8 +423,8 @@ watchEffectWithCleanup(
                 ></Select
               >
             </div>
-            <div class="space-y-2">
-              <label class="text-sm font-medium">优先级</label>
+            <div class="query-term-mapping-stack-2">
+              <label class="query-term-mapping-label">优先级</label>
               <Input
                 type="number"
                 :value="form.priority"
@@ -439,9 +439,9 @@ watchEffectWithCleanup(
               />
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="space-y-2">
-              <label class="text-sm font-medium">启用状态</label>
+          <div class="query-term-mapping-grid">
+            <div class="query-term-mapping-stack-2">
+              <label class="query-term-mapping-label">启用状态</label>
               <Select
                 :modelValue="form.enabled ? 'true' : 'false'"
                 @update:model-value="
@@ -459,8 +459,8 @@ watchEffectWithCleanup(
               >
             </div>
           </div>
-          <div class="space-y-2">
-            <label class="text-sm font-medium">备注</label>
+          <div class="query-term-mapping-stack-2">
+            <label class="query-term-mapping-label">备注</label>
             <Input
               :value="form.remark"
               @input="
@@ -492,3 +492,156 @@ watchEffectWithCleanup(
     >
   </div>
 </template>
+
+<style scoped>
+:where(.query-term-mapping-input):is(.query-term-mapping-input) {
+  width: 240px;
+}
+
+:where(.query-term-mapping-refresh-cw):is(.query-term-mapping-refresh-cw) {
+  margin-right: 0.5rem;
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.query-term-mapping-card-content):is(.query-term-mapping-card-content) {
+  padding-top: 1.5rem;
+}
+
+:where(.query-term-mapping-section):is(.query-term-mapping-section) {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  text-align: center;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.ui-table-wrap) :deep(.query-term-mapping-table) {
+  min-width: 980px;
+}
+
+:where(.query-term-mapping-table-head):is(.query-term-mapping-table-head) {
+  width: 170px;
+}
+
+:where(.query-term-mapping-table-head-2):is(.query-term-mapping-table-head-2) {
+  width: 100px;
+}
+
+:where(.query-term-mapping-table-head-3):is(.query-term-mapping-table-head-3) {
+  width: 80px;
+}
+
+:where(.query-term-mapping-table-head-4):is(.query-term-mapping-table-head-4) {
+  width: 180px;
+}
+
+:where(.query-term-mapping-table-head-5):is(.query-term-mapping-table-head-5) {
+  width: 160px;
+}
+
+:where(.query-term-mapping-table-head-6):is(.query-term-mapping-table-head-6) {
+  width: 150px;
+  text-align: left;
+}
+
+:where(.query-term-mapping-table-cell):is(.query-term-mapping-table-cell) {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+:where(.query-term-mapping-table-cell-2):is(.query-term-mapping-table-cell-2) {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.query-term-mapping-table-cell-3):is(.query-term-mapping-table-cell-3) {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.query-term-mapping-table-cell-4):is(.query-term-mapping-table-cell-4) {
+  text-align: center;
+}
+
+:where(.query-term-mapping-row):is(.query-term-mapping-row) {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+:where(.query-term-mapping-pencil):is(.query-term-mapping-pencil) {
+  margin-right: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.query-term-mapping-button):is(.query-term-mapping-button) {
+  color: hsl(var(--destructive));
+}
+
+:where(.query-term-mapping-button):is(.query-term-mapping-button):hover {
+  color: hsl(var(--destructive));
+}
+
+:where(.query-term-mapping-row-2):is(.query-term-mapping-row-2) {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.query-term-mapping-row-3):is(.query-term-mapping-row-3) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:where(.query-term-mapping-alert-dialog-action):is(.query-term-mapping-alert-dialog-action) {
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+
+:where(.query-term-mapping-stack):is(.query-term-mapping-stack) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
+}
+
+:where(.query-term-mapping-stack-2):is(.query-term-mapping-stack-2) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.5rem * var(--tw-space-y-reverse));
+}
+
+:where(.query-term-mapping-label):is(.query-term-mapping-label) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+:where(.query-term-mapping-grid):is(.query-term-mapping-grid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  :global(.query-term-mapping-dialog-content) {
+    max-width: 520px;
+  }
+}
+</style>

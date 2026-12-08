@@ -61,6 +61,10 @@ for (const alreadyLoggedIn of [true, false]) {
     await expect(page).toHaveURL('http://127.0.0.1:4175/chat', { timeout: 15_000 })
     await expect(page.getByRole('textbox', { name: '消息', exact: true })).toBeVisible({ timeout: 10_000 })
     expect(await page.evaluate(() => localStorage.getItem('ragent_token'))).toBe(ragentUser.token)
+
+    await page.getByRole('link', { name: '返回商城', exact: true }).click()
+    await expect(page).toHaveURL(new URL('/', baseURL).toString())
+    expect(await page.evaluate(() => localStorage.getItem('mall-token'))).toBe(mallToken)
   })
 }
 

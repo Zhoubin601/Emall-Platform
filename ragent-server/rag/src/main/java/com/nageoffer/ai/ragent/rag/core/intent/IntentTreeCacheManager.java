@@ -42,7 +42,7 @@ public class IntentTreeCacheManager {
     /**
      * Redis缓存Key
      */
-    private static final String INTENT_TREE_CACHE_KEY = "ragent:intent:tree:v2";
+    private static final String INTENT_TREE_CACHE_KEY = "ragent:intent:tree:v3";
 
     /**
      * 缓存过期时间：7天

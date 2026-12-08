@@ -20,7 +20,7 @@ const fallback = computed(() => {
   <AvatarPrimitive.Root
     :class="
       cn(
-        'inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground',
+        'avatar-appearance',
         componentProps.className
       )
     "
@@ -28,9 +28,37 @@ const fallback = computed(() => {
       ><AvatarPrimitive.Image
         :src="componentProps.src"
         :alt="componentProps.name"
-        class="h-full w-full rounded-full" /></template
-    ><AvatarPrimitive.Fallback class="select-none">{{
+        class="avatar-appearance-2" /></template
+    ><AvatarPrimitive.Fallback class="avatar-appearance-3">{{
       fallback
     }}</AvatarPrimitive.Fallback></AvatarPrimitive.Root
   >
 </template>
+
+<style scoped>
+:where(.avatar-appearance):is(.avatar-appearance) {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border-width: 1px;
+  border-color: hsl(var(--border));
+  background-color: hsl(var(--muted));
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.avatar-appearance-2):is(.avatar-appearance-2) {
+  height: 100%;
+  width: 100%;
+  border-radius: 9999px;
+}
+
+:where(.avatar-appearance-3):is(.avatar-appearance-3) {
+  user-select: none;
+}
+</style>

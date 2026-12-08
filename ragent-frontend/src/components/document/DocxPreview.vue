@@ -74,17 +74,17 @@ watchEffectWithCleanup(
 </script>
 
 <template>
-  <div class="docx-host relative flex-1 overflow-auto px-8 py-6">
+  <div class="docx-host docx-preview-content">
     <template v-if="status === 'loading'"
       ><div
-        class="absolute inset-0 z-10 flex items-center justify-center text-sm text-muted-foreground"
+        class="docx-preview-section"
       >
         正在加载 Word 文档…
       </div></template
     >
     <template v-if="status === 'error'"
       ><div
-        class="absolute inset-0 z-10 flex items-center justify-center text-sm text-muted-foreground"
+        class="docx-preview-section"
       >
         Word 文档预览失败
       </div></template
@@ -92,3 +92,27 @@ watchEffectWithCleanup(
     <div ref="containerRef" />
   </div>
 </template>
+
+<style scoped>
+:where(.docx-preview-content):is(.docx-preview-content) {
+  position: relative;
+  flex: 1 1 0%;
+  overflow: auto;
+  padding-left: 2rem;
+  padding-right: 2rem;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+:where(.docx-preview-section):is(.docx-preview-section) {
+  position: absolute;
+  inset: 0px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+</style>

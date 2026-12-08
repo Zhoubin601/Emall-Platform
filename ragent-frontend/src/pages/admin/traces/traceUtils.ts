@@ -88,21 +88,6 @@ export const percentile = (values: number[], ratio: number): number => {
 export const clamp = (value: number, min: number, max: number): number => {
   return Math.min(max, Math.max(min, value));
 };
-export const nodeTypeChipClass = (type?: string | null): string => {
-  const normalized = (type || "").trim().toUpperCase();
-  if (normalized === "ROOT") return "bg-indigo-100 text-indigo-700";
-  if (normalized === "USER_TTFT") return "bg-rose-100 text-rose-700";
-  if (normalized === "LLM_TTFT") return "bg-emerald-100 text-emerald-700";
-  if (normalized === "LLM_PROVIDER") return "bg-orange-100 text-orange-700";
-  if (normalized === "LLM_ROUTING") return "bg-amber-100 text-amber-700";
-  if (normalized === "GUIDANCE") return "bg-violet-100 text-violet-700";
-  if (normalized === "INTENT") return "bg-sky-100 text-sky-700";
-  if (normalized === "REWRITE") return "bg-teal-100 text-teal-700";
-  if (normalized === "RETRIEVE" || normalized === "RAG_NODE") return "bg-blue-100 text-blue-700";
-  if (normalized === "TITLE_GEN") return "bg-stone-100 text-stone-700";
-  if (normalized.startsWith("MCP")) return "bg-cyan-100 text-cyan-700";
-  return "bg-slate-100 text-slate-600";
-};
 const NODE_NAME_DISPLAY: Record<string, string> = {
   "rag-stream-chat": "RAG 流式对话",
   "user-first-packet": "用户感知首包",

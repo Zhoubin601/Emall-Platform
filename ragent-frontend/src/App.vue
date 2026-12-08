@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onErrorCaptured, shallowRef } from 'vue'
 import { Toaster } from 'vue-sonner'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button.vue'
 import 'vue-sonner/style.css'
 
 const failure = shallowRef<Error>()
@@ -18,13 +18,49 @@ function reload() {
 </script>
 
 <template>
-  <div v-if="failure" class="flex min-h-screen items-center justify-center px-6">
-    <div class="chat-surface max-w-md rounded-3xl p-8 text-center">
-      <p class="font-display text-xl font-semibold">出现了一点问题</p>
-      <p class="mt-3 text-sm text-muted-foreground">{{ failure.message }}</p>
-      <Button class-name="mt-6" @click="reload">刷新</Button>
+  <div v-if="failure" class="app-section">
+    <div class="chat-surface app-section-2">
+      <p class="app-text">出现了一点问题</p>
+      <p class="app-text-2">{{ failure.message }}</p>
+      <Button class-name="app-button" @click="reload">刷新</Button>
     </div>
   </div>
   <RouterView v-else />
   <Toaster rich-colors position="top-right" close-button :duration="2500" />
 </template>
+
+<style scoped>
+:where(.app-section):is(.app-section) {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+:where(.app-section-2):is(.app-section-2) {
+  max-width: 28rem;
+  border-radius: 1.5rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+:where(.app-text):is(.app-text) {
+  font-family: 'Space Grotesk', ui-sans-serif, system-ui;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+:where(.app-text-2):is(.app-text-2) {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.app-button):is(.app-button) {
+  margin-top: 1.5rem;
+}
+</style>

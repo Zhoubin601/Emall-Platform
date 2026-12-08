@@ -34,10 +34,6 @@ final class EmallOrderSupport {
         return StrUtil.trimToNull(MapUtil.getStr(McpToolResults.args(request), "orderSn"));
     }
 
-    static CallToolResult loginRequired() {
-        return McpToolResults.error("无法确认商城账号，请从 E-MALL 商城客服入口登录后重试。");
-    }
-
     static CallToolResult orderNotFound() {
         return McpToolResults.success("在当前商城账号下未找到该订单，请确认订单编号。");
     }

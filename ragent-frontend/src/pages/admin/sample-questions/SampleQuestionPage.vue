@@ -3,7 +3,7 @@ import { refSetter, watchEffectWithCleanup } from '@/composables/component'
 import { computed, shallowRef } from 'vue'
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,8 +13,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from '@/components/ui/alert-dialog'
-import { Card, CardContent } from '@/components/ui/card'
+} from '@/components/ui/alert-dialog.vue'
+import { Card, CardContent } from '@/components/ui/card.vue'
 import {
   Dialog,
   DialogContent,
@@ -22,8 +22,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+} from '@/components/ui/dialog.vue'
+import { Input } from '@/components/ui/input.vue'
 import {
   Table,
   TableBody,
@@ -31,8 +31,8 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '@/components/ui/table'
-import { Textarea } from '@/components/ui/textarea'
+} from '@/components/ui/table.vue'
+import { Textarea } from '@/components/ui/textarea.vue'
 import type { PageResult, SampleQuestion } from '@/services/sampleQuestionService'
 import {
   createSampleQuestion,
@@ -41,7 +41,7 @@ import {
   updateSampleQuestion
 } from '@/services/sampleQuestionService'
 import { getErrorMessage } from '@/utils/error'
-import { RelativeTime } from '@/components/RelativeTime'
+import RelativeTime from '@/components/common/RelativeTime.vue'
 const PAGE_SIZE = 10
 const emptyForm = {
   title: '',
@@ -191,63 +191,63 @@ watchEffectWithCleanup(
           :value="searchKeyword"
           @input="(event) => setSearchKeyword((event.target as HTMLInputElement).value)"
           placeholder="搜索标题/描述/问题"
-          className="w-[240px]"
+          className="sample-question-input"
         />
         <Button variant="outline" @click="handleSearch">搜索</Button>
         <Button variant="outline" @click="handleRefresh"
-          ><RefreshCw class="w-4 h-4 mr-2" />刷新</Button
+          ><RefreshCw class="sample-question-refresh-cw" />刷新</Button
         >
         <Button className="admin-primary-gradient" @click="openCreateDialog"
-          ><Plus class="w-4 h-4 mr-2" />新增示例</Button
+          ><Plus class="sample-question-refresh-cw" />新增示例</Button
         >
       </div>
     </div>
 
     <Card
-      ><CardContent className="pt-6"
+      ><CardContent className="sample-question-card-content"
         ><template v-if="loading"
-          ><div class="text-center py-8 text-muted-foreground">加载中...</div></template
+          ><div class="sample-question-section">加载中...</div></template
         ><template v-else
           ><template v-if="records.length === 0"
-            ><div class="text-center py-8 text-muted-foreground">
+            ><div class="sample-question-section">
               暂无示例问题，点击上方按钮新增
             </div></template
           ><template v-else
-            ><Table className="min-w-[860px]"
+            ><Table className="sample-question-table"
               ><TableHeader
                 ><TableRow
-                  ><TableHead className="w-[180px]">标题</TableHead
-                  ><TableHead className="w-[220px]">描述</TableHead><TableHead>示例问题</TableHead
-                  ><TableHead className="w-[170px]">更新时间</TableHead
-                  ><TableHead className="w-[140px] text-left">操作</TableHead></TableRow
+                  ><TableHead className="sample-question-table-head">标题</TableHead
+                  ><TableHead className="sample-question-table-head-2">描述</TableHead><TableHead>示例问题</TableHead
+                  ><TableHead className="sample-question-table-head-3">更新时间</TableHead
+                  ><TableHead className="sample-question-table-head-4">操作</TableHead></TableRow
                 ></TableHeader
               ><TableBody
                 ><template v-for="item in records" :key="item.id"
                   ><TableRow
                     ><TableCell
-                      className="font-medium max-w-[160px] truncate"
+                      className="sample-question-table-cell"
                       :title="item.title || ''"
                       >{{ item.title || '-' }}</TableCell
                     ><TableCell
-                      className="max-w-[200px] truncate"
+                      className="sample-question-table-cell-2"
                       :title="item.description || ''"
                       >{{ item.description || '-' }}</TableCell
-                    ><TableCell className="max-w-[360px] truncate" :title="item.question">{{
+                    ><TableCell className="sample-question-table-cell-3" :title="item.question">{{
                       item.question
                     }}</TableCell
-                    ><TableCell className="text-muted-foreground"
+                    ><TableCell className="sample-question-table-cell-4"
                       ><RelativeTime :value="item.updateTime || item.createTime" /></TableCell
-                    ><TableCell className="text-center"
-                      ><div class="flex justify-end gap-2">
+                    ><TableCell className="sample-question-table-cell-5"
+                      ><div class="sample-question-row">
                         <Button variant="outline" size="sm" @click="() => openEditDialog(item)"
-                          ><Pencil class="w-4 h-4 mr-0.5" />编辑</Button
+                          ><Pencil class="sample-question-pencil" />编辑</Button
                         >
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
+                          className="sample-question-button"
                           @click="() => setDeleteTarget(item)"
-                          ><Trash2 class="w-4 h-4 mr-0.5" />删除</Button
+                          ><Trash2 class="sample-question-pencil" />删除</Button
                         >
                       </div></TableCell
                     ></TableRow
@@ -261,9 +261,9 @@ watchEffectWithCleanup(
     >
 
     <template v-if="pageData"
-      ><div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+      ><div class="sample-question-row-2">
         <span>共 {{ pageData.total }} 条</span>
-        <div class="flex items-center gap-2">
+        <div class="sample-question-row-3">
           <Button
             variant="outline"
             size="sm"
@@ -294,7 +294,7 @@ watchEffectWithCleanup(
           ><AlertDialogCancel>取消</AlertDialogCancel
           ><AlertDialogAction
             @click="handleDelete"
-            className="bg-destructive text-destructive-foreground"
+            className="sample-question-alert-dialog-action"
             >删除</AlertDialogAction
           ></AlertDialogFooter
         ></AlertDialogContent
@@ -311,16 +311,16 @@ watchEffectWithCleanup(
             item: open ? prev.item : null
           }))
       "
-      ><DialogContent className="sm:max-w-[520px]"
+      ><DialogContent className="sample-question-dialog-content"
         ><DialogHeader
           ><DialogTitle>{{
             dialogState.mode === 'create' ? '新增示例问题' : '编辑示例问题'
           }}</DialogTitle
           ><DialogDescription>配置欢迎页的示例问题和推荐问法</DialogDescription></DialogHeader
         >
-        <div class="space-y-4">
-          <div class="space-y-2">
-            <label class="text-sm font-medium">标题</label>
+        <div class="sample-question-stack">
+          <div class="sample-question-stack-2">
+            <label class="sample-question-label">标题</label>
             <Input
               :value="form.title"
               @input="
@@ -333,8 +333,8 @@ watchEffectWithCleanup(
               placeholder="例如：任务拆解"
             />
           </div>
-          <div class="space-y-2">
-            <label class="text-sm font-medium">描述</label>
+          <div class="sample-question-stack-2">
+            <label class="sample-question-label">描述</label>
             <Input
               :value="form.description"
               @input="
@@ -347,8 +347,8 @@ watchEffectWithCleanup(
               placeholder="例如：把目标拆成可执行步骤与优先级"
             />
           </div>
-          <div class="space-y-2">
-            <label class="text-sm font-medium">示例问题</label>
+          <div class="sample-question-stack-2">
+            <label class="sample-question-label">示例问题</label>
             <Textarea
               :value="form.question"
               @input="
@@ -359,7 +359,7 @@ watchEffectWithCleanup(
                   }))
               "
               placeholder="请输入示例问题内容"
-              className="min-h-[120px]"
+              className="sample-question-textarea"
             />
           </div>
         </div>
@@ -381,3 +381,149 @@ watchEffectWithCleanup(
     >
   </div>
 </template>
+
+<style scoped>
+:where(.sample-question-input):is(.sample-question-input) {
+  width: 240px;
+}
+
+:where(.sample-question-refresh-cw):is(.sample-question-refresh-cw) {
+  margin-right: 0.5rem;
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.sample-question-card-content):is(.sample-question-card-content) {
+  padding-top: 1.5rem;
+}
+
+:where(.sample-question-section):is(.sample-question-section) {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  text-align: center;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.ui-table-wrap) :deep(.sample-question-table) {
+  min-width: 860px;
+}
+
+:where(.sample-question-table-head):is(.sample-question-table-head) {
+  width: 180px;
+}
+
+:where(.sample-question-table-head-2):is(.sample-question-table-head-2) {
+  width: 220px;
+}
+
+:where(.sample-question-table-head-3):is(.sample-question-table-head-3) {
+  width: 170px;
+}
+
+:where(.sample-question-table-head-4):is(.sample-question-table-head-4) {
+  width: 140px;
+  text-align: left;
+}
+
+:where(.sample-question-table-cell):is(.sample-question-table-cell) {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+:where(.sample-question-table-cell-2):is(.sample-question-table-cell-2) {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.sample-question-table-cell-3):is(.sample-question-table-cell-3) {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.sample-question-table-cell-4):is(.sample-question-table-cell-4) {
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.sample-question-table-cell-5):is(.sample-question-table-cell-5) {
+  text-align: center;
+}
+
+:where(.sample-question-row):is(.sample-question-row) {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+:where(.sample-question-pencil):is(.sample-question-pencil) {
+  margin-right: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.sample-question-button):is(.sample-question-button) {
+  color: hsl(var(--destructive));
+}
+
+:where(.sample-question-button):is(.sample-question-button):hover {
+  color: hsl(var(--destructive));
+}
+
+:where(.sample-question-row-2):is(.sample-question-row-2) {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.sample-question-row-3):is(.sample-question-row-3) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:where(.sample-question-alert-dialog-action):is(.sample-question-alert-dialog-action) {
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+
+:where(.sample-question-stack):is(.sample-question-stack) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
+}
+
+:where(.sample-question-stack-2):is(.sample-question-stack-2) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.5rem * var(--tw-space-y-reverse));
+}
+
+:where(.sample-question-label):is(.sample-question-label) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+:where(.sample-question-textarea):is(.sample-question-textarea) {
+  min-height: 120px;
+}
+
+@media (min-width: 640px) {
+  :global(.sample-question-dialog-content) {
+    max-width: 520px;
+  }
+}
+</style>

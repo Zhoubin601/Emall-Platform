@@ -230,62 +230,11 @@ html.dark *::-webkit-scrollbar-thumb:hover {
   backdrop-filter: blur(20px);
 }
 
-.prose code {
-  @apply font-mono;
-}
-
-.prose pre {
-  @apply bg-gray-50 text-gray-800;
-}
-
-/* 缩小 Markdown 元素之间的间距 */
-.prose > * + * {
-  margin-top: 0.75rem;
-}
-
-.prose h1 {
-  margin-top: 1rem;
-  margin-bottom: 0.75rem;
-}
-.prose h2 {
-  margin-top: 1rem;
-  margin-bottom: 0.75rem;
-}
-.prose h3 {
-  margin-top: 0.75rem;
-  margin-bottom: 0.5rem;
-}
-.prose h4 {
-  margin-top: 0.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.prose p {
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.prose ul,
-.prose ol {
-  margin-top: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.prose li {
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-/* 表格间距优化 */
-.prose table {
-  margin-top: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
 @layer components {
   .admin-layout {
     @apply bg-[#F3F4F6] text-slate-900;
     --ring: 224 76% 48%;
+    --ragent-muted-text: #64748b;
   }
 
   .admin-layout .text-muted-foreground {

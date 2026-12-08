@@ -67,7 +67,7 @@ public class EmallLogisticsQueryMcpExecutor {
     private CallToolResult handleCall(CallToolRequest request) {
         OptionalLong userId = identity.userId(request, TOOL_ID);
         if (userId.isEmpty()) {
-            return EmallOrderSupport.loginRequired();
+            return EmallToolSupport.loginRequired();
         }
         String orderSn = EmallOrderSupport.orderSn(request);
         if (orderSn == null || orderSn.length() > EmallOrderSupport.MAX_ORDER_SN_LENGTH) {

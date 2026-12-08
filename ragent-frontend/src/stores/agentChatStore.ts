@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import type { AgentBlockUpdate, AgentBlockUI, AgentCompletionPayload, AgentConfirmPayload, AgentHintPayload, AgentMessage, AgentMessageDelta, AgentMetaPayload, AgentRawFrame, AgentSession } from "@/types/agent";
 import { batchDeleteAgentSessions, deleteAgentSession, listAgentMessages, listAgentSessions, renameAgentSession, stopAgentTask } from "@/services/agentService";
 import { buildQuery } from "@/utils/helpers";
-import { createAgentStreamResponse } from "@/hooks/useAgentStream";
+import { createAgentStreamResponse } from "@/services/streaming/agentStream";
 import { applyConfirmStatus, applyTextBlockSeal, applyToolFrame, replayBlock, settleToolBlocks, toHms } from "@/lib/agentTimeline";
 import { storage } from "@/utils/storage";
 interface AgentChatState {

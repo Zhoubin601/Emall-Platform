@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { refSetter, mountEffect, watchEffectWithCleanup } from '@/composables/component'
 import { computed, shallowRef } from 'vue'
-import { useLocation, useNavigate } from '@/router/navigation'
+import { useRoute, useRouter } from 'vue-router'
 import { GitBranch, Pencil, RefreshCw, Search, X } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge.vue'
+import { Button } from '@/components/ui/button.vue'
+import { Card, CardContent } from '@/components/ui/card.vue'
+import { Checkbox } from '@/components/ui/checkbox.vue'
+import { Input } from '@/components/ui/input.vue'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from '@/components/ui/select'
+} from '@/components/ui/select.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger
-} from '@/components/ui/alert-dialog'
+} from '@/components/ui/alert-dialog.vue'
 import {
   Table,
   TableBody,
@@ -34,7 +34,7 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '@/components/ui/table'
+} from '@/components/ui/table.vue'
 import { cn } from '@/lib/utils'
 import {
   batchDeleteIntentNodes,
@@ -77,9 +77,9 @@ const KIND_OPTIONS = [
   }
 ]
 const FILTER_SELECT_TRIGGER_CLASS =
-  'h-10 text-sm border-slate-200 focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0 data-[state=open]:border-slate-200 data-[state=open]:ring-0'
+  'intent-list-appearance'
 const FILTER_INPUT_CLASS =
-  'h-10 border-slate-200 pl-10 text-sm focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-slate-200'
+  'intent-list-appearance-2'
 type FlatIntentNode = {
   id: number
   intentCode: string
@@ -164,13 +164,13 @@ const resolveKindBadge = (value: number) => {
   return 'outline'
 }
 const resolveLevelBadgeClass = (value: number) => {
-  if (value === 0) return 'border-[#91d5ff] bg-[#e6f7ff] text-[#1890FF]'
-  if (value === 1) return 'border-[#b7eb8f] bg-[#f6ffed] text-[#52C41A]'
-  if (value === 2) return 'border-[#ffd591] bg-[#fff7e6] text-[#FA8C16]'
-  return 'border-slate-200 bg-slate-50 text-slate-600'
+  if (value === 0) return 'intent-list-resolve-level-badge'
+  if (value === 1) return 'intent-list-resolve-level-badge-2'
+  if (value === 2) return 'intent-list-resolve-level-badge-3'
+  return 'intent-list-resolve-level-badge-4'
 }
-const location = useLocation()
-const navigate = useNavigate()
+const route = useRoute()
+const router = useRouter()
 const tree = shallowRef<IntentNodeTree[]>([]),
   setTree = refSetter(tree)
 const loading = shallowRef(true),
@@ -393,12 +393,12 @@ watchEffectWithCleanup(
       </div>
     </div>
 
-    <div class="space-y-3">
-      <div class="rounded-xl border border-slate-200 bg-white p-3">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div class="relative w-full lg:min-w-[280px] lg:max-w-[420px] lg:flex-1">
+    <div class="intent-list-stack">
+      <div class="intent-list-section">
+        <div class="intent-list-stack-2">
+          <div class="intent-list-section-2">
             <Search
-              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              class="intent-list-search"
             />
             <Input
               :value="keyword"
@@ -414,7 +414,7 @@ watchEffectWithCleanup(
             />
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="intent-list-row">
             <Select
               :modelValue="levelFilter"
               @update:model-value="
@@ -425,7 +425,7 @@ watchEffectWithCleanup(
               "
               ><SelectTrigger
                 aria-label="层级筛选"
-                :className="cn('w-[136px]', FILTER_SELECT_TRIGGER_CLASS)"
+                :className="cn('intent-list-select-trigger', FILTER_SELECT_TRIGGER_CLASS)"
                 ><SelectValue placeholder="层级" /></SelectTrigger
               ><SelectContent
                 ><SelectItem :value="ALL_VALUE">全部层级</SelectItem
@@ -447,7 +447,7 @@ watchEffectWithCleanup(
               "
               ><SelectTrigger
                 aria-label="类型筛选"
-                :className="cn('w-[136px]', FILTER_SELECT_TRIGGER_CLASS)"
+                :className="cn('intent-list-select-trigger', FILTER_SELECT_TRIGGER_CLASS)"
                 ><SelectValue placeholder="类型" /></SelectTrigger
               ><SelectContent
                 ><SelectItem :value="ALL_VALUE">全部类型</SelectItem
@@ -469,7 +469,7 @@ watchEffectWithCleanup(
               "
               ><SelectTrigger
                 aria-label="状态筛选"
-                :className="cn('w-[136px]', FILTER_SELECT_TRIGGER_CLASS)"
+                :className="cn('intent-list-select-trigger', FILTER_SELECT_TRIGGER_CLASS)"
                 ><SelectValue placeholder="状态" /></SelectTrigger
               ><SelectContent
                 ><SelectItem :value="ALL_VALUE">全部状态</SelectItem
@@ -488,12 +488,12 @@ watchEffectWithCleanup(
               "
               ><SelectTrigger
                 aria-label="父节点筛选"
-                :className="cn('w-[220px]', FILTER_SELECT_TRIGGER_CLASS)"
+                :className="cn('intent-list-select-trigger-2', FILTER_SELECT_TRIGGER_CLASS)"
                 ><SelectValue placeholder="父节点" /></SelectTrigger
-              ><SelectContent className="max-h-[22rem]"
+              ><SelectContent className="intent-list-select-content"
                 ><template v-for="option in parentOptions" :key="option.value"
-                  ><SelectItem :value="option.value" :title="option.label" className="max-w-[32rem]"
-                    ><span class="block truncate">{{ option.label }}</span></SelectItem
+                  ><SelectItem :value="option.value" :title="option.label" className="intent-list-select-item"
+                    ><span class="intent-list-marker">{{ option.label }}</span></SelectItem
                   ></template
                 ></SelectContent
               ></Select
@@ -501,37 +501,37 @@ watchEffectWithCleanup(
 
             <Button
               variant="outline"
-              className="h-10 gap-1.5 border-slate-200 px-3 text-sm"
+              className="intent-list-button"
               @click="loadIntentTree"
               :disabled="loading"
-              ><RefreshCw :class="cn('h-4 w-4', loading && 'animate-spin')" />刷新</Button
+              ><RefreshCw :class="cn('intent-list-refresh-cw', loading && 'intent-list-refresh-cw-2')" />刷新</Button
             >
             <Button
               variant="outline"
-              className="h-10 gap-1.5 border-rose-200 bg-rose-50 px-3 text-sm font-medium text-rose-700 hover:bg-rose-100 hover:text-rose-800"
+              className="intent-list-button-2"
               @click="handleResetFilters"
-              ><X class="h-4 w-4" />清空筛选</Button
+              ><X class="intent-list-refresh-cw" />清空筛选</Button
             >
           </div>
         </div>
       </div>
     </div>
 
-    <Card className="overflow-hidden"
-      ><CardContent className="space-y-3 pt-4"
+    <Card className="intent-list-card"
+      ><CardContent className="intent-list-card-content"
         ><template v-if="selectedRows.length > 0"
-          ><div class="-mx-6">
+          ><div class="intent-list-section-3">
             <div
-              class="flex flex-wrap items-center justify-between gap-2 rounded-none border-y border-slate-200/80 bg-slate-50 px-6 py-2"
+              class="intent-list-row-2"
             >
-              <span class="text-sm font-medium text-slate-700"
+              <span class="intent-list-label"
                 >已选 {{ selectedRows.length }} 项</span
               >
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="intent-list-row">
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-8 px-3 text-xs"
+                  className="intent-list-button-3"
                   :disabled="isBatchDisabled"
                   @click="() => runBatchUpdateEnabled(1)"
                   >批量启用</Button
@@ -539,7 +539,7 @@ watchEffectWithCleanup(
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-8 px-3 text-xs"
+                  className="intent-list-button-3"
                   :disabled="isBatchDisabled"
                   @click="() => runBatchUpdateEnabled(0)"
                   >批量禁用</Button
@@ -549,7 +549,7 @@ watchEffectWithCleanup(
                     ><Button
                       size="sm"
                       variant="ghost"
-                      className="h-8 px-3 text-xs text-destructive hover:text-destructive"
+                      className="intent-list-button-4"
                       :disabled="isBatchDisabled"
                       >批量删除</Button
                     ></AlertDialogTrigger
@@ -564,7 +564,7 @@ watchEffectWithCleanup(
                     ><AlertDialogFooter
                       ><AlertDialogCancel>取消</AlertDialogCancel
                       ><AlertDialogAction
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        className="intent-list-alert-dialog-action"
                         @click="runBatchDelete"
                         >删除</AlertDialogAction
                       ></AlertDialogFooter
@@ -575,10 +575,10 @@ watchEffectWithCleanup(
             </div>
           </div></template
         ><template v-if="loading"
-          ><div class="py-10 text-center text-muted-foreground">加载中...</div></template
+          ><div class="intent-list-section-4">加载中...</div></template
         ><template v-else
           ><template v-if="pageRows.length === 0"
-            ><div class="py-10 text-center text-muted-foreground">
+            ><div class="intent-list-section-4">
               {{
                 rows.length === 0
                   ? '暂无意图节点，请先在意图树配置中创建'
@@ -586,10 +586,10 @@ watchEffectWithCleanup(
               }}
             </div></template
           ><template v-else
-            ><Table className="min-w-[1280px] [&amp;_th]:h-10 [&amp;_th]:py-2 [&amp;_td]:py-2"
+            ><Table className="intent-list-table"
               ><TableHeader
                 ><TableRow
-                  ><TableHead className="w-[48px]"
+                  ><TableHead className="intent-list-table-head"
                     ><Checkbox
                       :modelValue="
                         allPageSelected ? true : somePageSelected ? 'indeterminate' : false
@@ -597,21 +597,21 @@ watchEffectWithCleanup(
                       @update:model-value="(checked) => togglePageSelect(checked === true)"
                       aria-label="全选当前页"
                       :disabled="batchSubmitting !== null || pageRows.length === 0" /></TableHead
-                  ><TableHead className="w-[300px]">意图节点</TableHead
-                  ><TableHead className="w-[120px]">层级</TableHead
-                  ><TableHead className="w-[120px]">类型</TableHead
-                  ><TableHead className="w-[320px]">路径</TableHead
-                  ><TableHead className="w-[220px]">关联资源</TableHead
-                  ><TableHead className="w-[90px]">示例数</TableHead
-                  ><TableHead className="w-[90px]">状态</TableHead
+                  ><TableHead className="intent-list-table-head-2">意图节点</TableHead
+                  ><TableHead className="intent-list-table-head-3">层级</TableHead
+                  ><TableHead className="intent-list-table-head-3">类型</TableHead
+                  ><TableHead className="intent-list-table-head-4">路径</TableHead
+                  ><TableHead className="intent-list-select-trigger-2">关联资源</TableHead
+                  ><TableHead className="intent-list-table-head-5">示例数</TableHead
+                  ><TableHead className="intent-list-table-head-5">状态</TableHead
                   ><TableHead
-                    className="sticky right-0 z-20 w-[180px] bg-[#F9FAFB] text-left shadow-[-1px_0_0_rgba(226,232,240,1)]"
+                    className="intent-list-table-head-6"
                     >操作</TableHead
                   ></TableRow
                 ></TableHeader
               ><TableBody
                 ><template v-for="row in pageRows" :key="row.id"
-                  ><TableRow className="group text-[13px] hover:!bg-slate-50"
+                  ><TableRow className="group intent-list-table-row"
                     ><TableCell
                       ><Checkbox
                         :modelValue="selectedIdSet.has(row.id)"
@@ -619,11 +619,11 @@ watchEffectWithCleanup(
                         :aria-label="`选择 ${row.name}`"
                         :disabled="batchSubmitting !== null" /></TableCell
                     ><TableCell
-                      ><div class="space-y-0.5">
-                        <div class="flex items-center gap-2">
-                          <span class="font-semibold text-slate-900">{{ row.name }}</span>
+                      ><div class="intent-list-stack-3">
+                        <div class="intent-list-row-3">
+                          <span class="intent-list-label-2">{{ row.name }}</span>
                           <span
-                            class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-600"
+                            class="intent-list-label-3"
                           >
                             {{ row.intentCode }}
                           </span>
@@ -632,7 +632,7 @@ watchEffectWithCleanup(
                     ><TableCell
                       ><Badge
                         variant="outline"
-                        :className="cn('font-medium', resolveLevelBadgeClass(row.level))"
+                        :className="cn('intent-list-badge', resolveLevelBadgeClass(row.level))"
                         >{{ resolveLevelLabel(row.level) }}</Badge
                       ></TableCell
                     ><TableCell
@@ -640,27 +640,27 @@ watchEffectWithCleanup(
                         resolveKindLabel(row.kind)
                       }}</Badge></TableCell
                     ><TableCell
-                      ><div class="flex flex-wrap items-center gap-1">
+                      ><div class="intent-list-row-4">
                         <template
                           v-for="(segment, index) in row.pathNames"
                           :key="`${row.id}-${segment}-${index}`"
-                          ><span class="inline-flex items-center gap-1">
+                          ><span class="intent-list-marker-2">
                             <template v-if="index > 0"
-                              ><span class="text-slate-300">/</span></template
+                              ><span class="intent-list-label-4">/</span></template
                             >
                             <button
                               type="button"
                               :class="
                                 cn(
-                                  'rounded px-1.5 py-0.5 text-xs transition-colors',
+                                  'intent-list-button-5',
                                   index === row.pathNames.length - 1
-                                    ? 'bg-slate-100 text-slate-600 font-medium hover:bg-slate-200'
-                                    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+                                    ? 'intent-list-button-6'
+                                    : 'intent-list-button-7'
                                 )
                               "
                               @click="
                                 () =>
-                                  navigate(
+                                  void router.push(
                                     `/admin/intent-tree?intentCode=${encodeURIComponent(row.pathCodes[index])}`
                                   )
                               "
@@ -671,13 +671,13 @@ watchEffectWithCleanup(
                         >
                       </div></TableCell
                     ><TableCell
-                      ><div class="space-y-1">
+                      ><div class="intent-list-stack-4">
                         <template v-if="row.kind === 0"
                           ><template v-if="resolveCollections(row).length === 0"
-                            ><span class="text-sm text-slate-400">-</span></template
+                            ><span class="intent-list-label-5">-</span></template
                           ><template v-else
                             ><div
-                              class="flex flex-wrap items-center gap-1"
+                              class="intent-list-row-4"
                               :title="resolveResourceText(row)"
                             >
                               <template
@@ -685,14 +685,14 @@ watchEffectWithCleanup(
                                 :key="collectionName"
                                 ><Badge
                                   variant="secondary"
-                                  className="max-w-[9rem] truncate font-normal"
+                                  className="intent-list-badge-2"
                                   >{{
                                     knowledgeBaseNameMap.get(collectionName) || collectionName
                                   }}</Badge
                                 ></template
                               >
                               <template v-if="resolveCollections(row).length > 2"
-                                ><Badge variant="outline" className="font-normal text-slate-500"
+                                ><Badge variant="outline" className="intent-list-badge-3"
                                   >+{{ resolveCollections(row).length - 2 }}</Badge
                                 ></template
                               >
@@ -700,16 +700,16 @@ watchEffectWithCleanup(
                           ></template
                         ><template v-else
                           ><div
-                            class="truncate text-sm text-slate-700"
+                            class="intent-list-section-5"
                             :title="resolveResourceText(row)"
                           >
                             {{ resolveResourceText(row) }}
                           </div></template
                         >
-                        <p class="text-xs text-slate-400">TopK: {{ row.topK ?? '全局默认' }}</p>
+                        <p class="intent-list-text">TopK: {{ row.topK ?? '全局默认' }}</p>
                       </div></TableCell
                     ><TableCell
-                      ><span class="font-medium text-slate-700">{{
+                      ><span class="intent-list-label-6">{{
                         row.exampleCount
                       }}</span></TableCell
                     ><TableCell
@@ -718,42 +718,42 @@ watchEffectWithCleanup(
                         :className="
                           cn(
                             row.enabled === 0
-                              ? 'border-[#d9d9d9] bg-[#fafafa] text-[#8c8c8c] font-semibold'
-                              : 'border-[#b7eb8f] bg-[#f6ffed] text-[#52C41A] font-semibold'
+                              ? 'intent-list-badge-4'
+                              : 'intent-list-badge-5'
                           )
                         "
                         >{{ row.enabled === 0 ? '禁用' : '启用' }}</Badge
                       ></TableCell
                     ><TableCell
-                      className="sticky right-0 z-10 bg-white shadow-[-1px_0_0_rgba(226,232,240,1)] group-hover:bg-slate-50"
-                      ><div class="flex items-center gap-2">
+                      className="intent-list-table-cell"
+                      ><div class="intent-list-row-3">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-8 px-2.5 text-xs"
+                          className="intent-list-button-8"
                           title="编辑"
                           :aria-label="`编辑 ${row.name}`"
                           @click="
                             () =>
-                              navigate(
-                                `/admin/intent-list/${row.id}/edit?from=${encodeURIComponent(`${location.pathname}${location.search}`)}`
+                              void router.push(
+                                { name: 'IntentEdit', params: { id: row.id }, query: { from: route.fullPath.split('#', 1)[0] } }
                               )
                           "
-                          ><Pencil class="mr-0.5 h-4 w-4" />编辑</Button
+                          ><Pencil class="intent-list-pencil" />编辑</Button
                         >
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-8 px-2.5 text-xs"
+                          className="intent-list-button-8"
                           title="定位树"
                           :aria-label="`定位 ${row.name} 到意图树`"
                           @click="
                             () =>
-                              navigate(
-                                `/admin/intent-tree?intentCode=${encodeURIComponent(row.intentCode)}`
+                              void router.push(
+                                { name: 'IntentTree', query: { intentCode: row.intentCode } }
                               )
                           "
-                          ><GitBranch class="mr-0.5 h-4 w-4" />定位树</Button
+                          ><GitBranch class="intent-list-pencil" />定位树</Button
                         >
                       </div></TableCell
                     ></TableRow
@@ -767,9 +767,9 @@ watchEffectWithCleanup(
     >
 
     <template v-if="showPagination"
-      ><div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+      ><div class="intent-list-row-5">
         <span> 共 {{ total }} 条，显示 {{ rangeStart }}-{{ rangeEnd }} </span>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="intent-list-row">
           <span>每页</span>
           <Select
             :modelValue="String(pageSize)"
@@ -779,7 +779,7 @@ watchEffectWithCleanup(
                 setPageNo(1)
               }
             "
-            ><SelectTrigger className="h-8 w-[92px]"><SelectValue /></SelectTrigger
+            ><SelectTrigger className="intent-list-select-trigger-3"><SelectValue /></SelectTrigger
             ><SelectContent
               ><template v-for="size in PAGE_SIZE_OPTIONS" :key="size"
                 ><SelectItem :value="String(size)">{{ size }}条</SelectItem></template
@@ -820,3 +820,576 @@ watchEffectWithCleanup(
     >
   </div>
 </template>
+
+<style scoped>
+:where(.intent-list-appearance):is(.intent-list-appearance) {
+  height: 2.5rem;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+:where(.intent-list-appearance):is(.intent-list-appearance):focus {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  --tw-ring-offset-width: 0px;
+}
+
+:where(.intent-list-appearance):is(.intent-list-appearance):focus-visible {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  --tw-ring-offset-width: 0px;
+}
+
+:where(.intent-list-appearance):is(.intent-list-appearance)[data-state="open"] {
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+:where(.intent-list-appearance-2):is(.intent-list-appearance-2) {
+  height: 2.5rem;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  padding-left: 2.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+:where(.intent-list-appearance-2):is(.intent-list-appearance-2):focus-visible {
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  --tw-ring-offset-width: 0px;
+}
+
+:where(.intent-list-resolve-level-badge):is(.intent-list-resolve-level-badge) {
+  --tw-border-opacity: 1;
+  border-color: rgb(145 213 255 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(230 247 255 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(24 144 255 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-resolve-level-badge-2):is(.intent-list-resolve-level-badge-2) {
+  --tw-border-opacity: 1;
+  border-color: rgb(183 235 143 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(246 255 237 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(82 196 26 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-resolve-level-badge-3):is(.intent-list-resolve-level-badge-3) {
+  --tw-border-opacity: 1;
+  border-color: rgb(255 213 145 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 247 230 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(250 140 22 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-resolve-level-badge-4):is(.intent-list-resolve-level-badge-4) {
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-stack):is(.intent-list-stack) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+
+:where(.intent-list-section):is(.intent-list-section) {
+  border-radius: 0.75rem;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+  padding: 0.75rem;
+}
+
+:where(.intent-list-stack-2):is(.intent-list-stack-2) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+:where(.intent-list-section-2):is(.intent-list-section-2) {
+  position: relative;
+  width: 100%;
+}
+
+:where(.intent-list-search):is(.intent-list-search) {
+  pointer-events: none;
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  height: 1rem;
+  width: 1rem;
+  --tw-translate-y: -50%;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-row):is(.intent-list-row) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:where(.intent-list-select-trigger):is(.intent-list-select-trigger) {
+  width: 136px;
+}
+
+:where(.intent-list-select-trigger-2):is(.intent-list-select-trigger-2) {
+  width: 220px;
+}
+
+:global(.intent-list-select-content) {
+  max-height: 22rem;
+}
+
+:global(.intent-list-select-item) {
+  max-width: 32rem;
+}
+
+:where(.intent-list-marker):is(.intent-list-marker) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.intent-list-button):is(.intent-list-button) {
+  height: 2.5rem;
+  gap: 0.375rem;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+:where(.intent-list-refresh-cw):is(.intent-list-refresh-cw) {
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.intent-list-refresh-cw-2):is(.intent-list-refresh-cw-2) {
+  animation: spin 1s linear infinite;
+}
+
+:where(.intent-list-button-2):is(.intent-list-button-2) {
+  height: 2.5rem;
+  gap: 0.375rem;
+  --tw-border-opacity: 1;
+  border-color: rgb(254 205 211 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 241 242 / var(--tw-bg-opacity, 1));
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(190 18 60 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-button-2):is(.intent-list-button-2):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 228 230 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(159 18 57 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-card):is(.intent-list-card) {
+  overflow: hidden;
+}
+
+:where(.intent-list-card-content):is(.intent-list-card-content) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+
+:where(.intent-list-card-content):is(.intent-list-card-content) {
+  padding-top: 1rem;
+}
+
+:where(.intent-list-section-3):is(.intent-list-section-3) {
+  margin-left: -1.5rem;
+  margin-right: -1.5rem;
+}
+
+:where(.intent-list-row-2):is(.intent-list-row-2) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0px;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+  border-color: rgb(226 232 240 / 0.8);
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+:where(.intent-list-label):is(.intent-list-label) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-button-3):is(.intent-list-button-3) {
+  height: 2rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+:where(.intent-list-button-4):is(.intent-list-button-4) {
+  height: 2rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--destructive));
+}
+
+:where(.intent-list-button-4):is(.intent-list-button-4):hover {
+  color: hsl(var(--destructive));
+}
+
+:where(.intent-list-alert-dialog-action):is(.intent-list-alert-dialog-action) {
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+
+:where(.intent-list-alert-dialog-action):is(.intent-list-alert-dialog-action):hover {
+  background-color: hsl(var(--destructive) / 0.9);
+}
+
+:where(.intent-list-section-4):is(.intent-list-section-4) {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+  text-align: center;
+  color: var(--ragent-muted-text, hsl(var(--muted-foreground)));
+}
+
+:where(.ui-table-wrap) :deep(.intent-list-table) {
+  min-width: 1280px;
+}
+
+:where(.ui-table-wrap) :deep(.intent-list-table td) {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+:where(.ui-table-wrap) :deep(.intent-list-table th) {
+  height: 2.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+:where(.intent-list-table-head):is(.intent-list-table-head) {
+  width: 48px;
+}
+
+:where(.intent-list-table-head-2):is(.intent-list-table-head-2) {
+  width: 300px;
+}
+
+:where(.intent-list-table-head-3):is(.intent-list-table-head-3) {
+  width: 120px;
+}
+
+:where(.intent-list-table-head-4):is(.intent-list-table-head-4) {
+  width: 320px;
+}
+
+:where(.intent-list-table-head-5):is(.intent-list-table-head-5) {
+  width: 90px;
+}
+
+:where(.intent-list-table-head-6):is(.intent-list-table-head-6) {
+  position: sticky;
+  right: 0px;
+  z-index: 20;
+  width: 180px;
+  --tw-bg-opacity: 1;
+  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
+  text-align: left;
+  --tw-shadow: -1px 0 0 rgba(226,232,240,1);
+  --tw-shadow-colored: -1px 0 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+:where(.intent-list-table-row):is(.intent-list-table-row) {
+  font-size: 13px;
+}
+
+:where(.intent-list-table-row):is(.intent-list-table-row):hover {
+  --tw-bg-opacity: 1 !important;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1)) !important;
+}
+
+:where(.intent-list-stack-3):is(.intent-list-stack-3) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.125rem * var(--tw-space-y-reverse));
+}
+
+:where(.intent-list-row-3):is(.intent-list-row-3) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:where(.intent-list-label-2):is(.intent-list-label-2) {
+  font-weight: 600;
+  --tw-text-opacity: 1;
+  color: rgb(15 23 42 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-label-3):is(.intent-list-label-3) {
+  border-radius: 9999px;
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-badge):is(.intent-list-badge) {
+  font-weight: 500;
+}
+
+:where(.intent-list-row-4):is(.intent-list-row-4) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+:where(.intent-list-marker-2):is(.intent-list-marker-2) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+:where(.intent-list-label-4):is(.intent-list-label-4) {
+  --tw-text-opacity: 1;
+  color: rgb(203 213 225 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-button-5):is(.intent-list-button-5) {
+  border-radius: 0.25rem;
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+:where(.intent-list-button-6):is(.intent-list-button-6) {
+  --tw-bg-opacity: 1;
+  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-button-6):is(.intent-list-button-6):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(226 232 240 / var(--tw-bg-opacity, 1));
+}
+
+:where(.intent-list-button-7):is(.intent-list-button-7) {
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-button-7):is(.intent-list-button-7):hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-stack-4):is(.intent-list-stack-4) :deep(> :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));
+}
+
+:where(.intent-list-label-5):is(.intent-list-label-5) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-badge-2):is(.intent-list-badge-2) {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+:where(.intent-list-badge-3):is(.intent-list-badge-3) {
+  font-weight: 400;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-section-5):is(.intent-list-section-5) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-text):is(.intent-list-text) {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-label-6):is(.intent-list-label-6) {
+  font-weight: 500;
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-badge-4):is(.intent-list-badge-4) {
+  --tw-border-opacity: 1;
+  border-color: rgb(217 217 217 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(250 250 250 / var(--tw-bg-opacity, 1));
+  font-weight: 600;
+  --tw-text-opacity: 1;
+  color: rgb(140 140 140 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-badge-5):is(.intent-list-badge-5) {
+  --tw-border-opacity: 1;
+  border-color: rgb(183 235 143 / var(--tw-border-opacity, 1));
+  --tw-bg-opacity: 1;
+  background-color: rgb(246 255 237 / var(--tw-bg-opacity, 1));
+  font-weight: 600;
+  --tw-text-opacity: 1;
+  color: rgb(82 196 26 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-table-cell):is(.intent-list-table-cell) {
+  position: sticky;
+  right: 0px;
+  z-index: 10;
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+  --tw-shadow: -1px 0 0 rgba(226,232,240,1);
+  --tw-shadow-colored: -1px 0 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.group:hover :where(.intent-list-table-cell):is(.intent-list-table-cell) {
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
+}
+
+:where(.intent-list-button-8):is(.intent-list-button-8) {
+  height: 2rem;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+:where(.intent-list-pencil):is(.intent-list-pencil) {
+  margin-right: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+}
+
+:where(.intent-list-row-5):is(.intent-list-row-5) {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+
+:where(.intent-list-select-trigger-3):is(.intent-list-select-trigger-3) {
+  height: 2rem;
+  width: 92px;
+}
+
+@media (min-width: 1024px) {
+  :where(.intent-list-stack-2):is(.intent-list-stack-2) {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  :where(.intent-list-section-2):is(.intent-list-section-2) {
+    min-width: 280px;
+    max-width: 420px;
+    flex: 1 1 0%;
+  }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg)
+    }
+}
+</style>
