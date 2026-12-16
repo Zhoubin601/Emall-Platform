@@ -1,8 +1,3 @@
-# 测评已迁移
+# 回归测试说明
 
-本目录的测评内容已迁移至独立评测项目，后续统一在新项目维护。
-
-- 新项目地址：[nageoffer/ragenteval](https://gitcode.net/nageoffer/ragenteval)
-- 权限申请：[申请访问评测项目](https://t.zsxq.com/Lv1oH)
-
-具体使用方式请以新项目文档为准。
+本目录不包含评测脚本。运行商城和 Ragent 的自动化测试时，请参阅[测试说明](../../../docs/TESTING.md)。
