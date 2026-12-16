@@ -67,8 +67,8 @@ docker compose --env-file .env -f ragent-server/compose.yaml ps
 
 | 启动类 | IDEA 模块 | 端口 |
 | --- | --- | --- |
-| `com.nageoffer.ai.ragent.mcp.McpServerApplication` | `mcp-server` | `9099` |
-| `com.nageoffer.ai.ragent.RagentApplication` | `bootstrap` | `9090` |
+| `com.zhoubibi.ai.ragent.mcp.McpServerApplication` | `mcp-server` | `9099` |
+| `com.zhoubibi.ai.ragent.RagentApplication` | `bootstrap` | `9090` |
 
 Ragent API 的路径前缀为 `/api/ragent`。Ragent 使用宿主机 `6380` 端口的 Redis，可以和 E-MALL 的 Redis 同时运行。启动时会增量升级已有 PostgreSQL 数据库，补齐商城工具节点、账号关联字段和默认知识库提示词。已有库需包含 RAgent 导入基线的表结构。
 

@@ -4,9 +4,9 @@
 
 ## 资料来源
 
-- 买家端订单状态、按钮和物流弹窗，以及服务端允许的状态变更。 [买家订单页](../emall-client/src/views/order/list.vue) · [订单状态规则](../mall-backend/src/main/java/com/emall/backend/service/OrderStatusPolicy.java)
-- 购物车结算、付款弹窗、地址和优惠券选择，以及服务端金额校验和超时取消。 [购物车](../emall-client/src/views/cart/index.vue) · [结算页](../emall-client/src/views/order/checkout.vue) · [订单服务](../mall-backend/src/main/java/com/emall/backend/service/OrderService.java)
-- 首页领券、领券接口、登录与地址管理。 [商城首页](../emall-client/src/views/home/index.vue) · [领券服务](../mall-backend/src/main/java/com/emall/backend/controller/CouponController.java) · [登录页](../emall-client/src/views/login/index.vue) · [收货地址页](../emall-client/src/views/user/address.vue)
+- 买家端订单状态、按钮和物流弹窗，以及服务端允许的状态变更。 [买家订单页](../emall-client/src/views/order/list.vue) · [订单状态规则](../mall-backend/src/main/java/com/zhoubibi/emall/service/OrderStatusPolicy.java)
+- 购物车结算、付款弹窗、地址和优惠券选择，以及服务端金额校验和超时取消。 [购物车](../emall-client/src/views/cart/index.vue) · [结算页](../emall-client/src/views/order/checkout.vue) · [订单服务](../mall-backend/src/main/java/com/zhoubibi/emall/service/OrderService.java)
+- 首页领券、领券接口、登录与地址管理。 [商城首页](../emall-client/src/views/home/index.vue) · [领券服务](../mall-backend/src/main/java/com/zhoubibi/emall/controller/CouponController.java) · [登录页](../emall-client/src/views/login/index.vue) · [收货地址页](../emall-client/src/views/user/address.vue)
 - 退款审核操作和 AI 客服可查询的订单信息。 [运营订单页](../emall-admin/src/views/order/index.vue) · [E-MALL MCP 工具](manuals/EMALL_MCP_TOOLS.md)
 
 ## 待确认

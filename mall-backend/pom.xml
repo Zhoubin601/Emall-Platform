@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>org.example</groupId>
+    <groupId>com.zhoubibi.emall</groupId>
     <artifactId>mall-backend</artifactId>
     <version>1.0-SNAPSHOT</version>
 
@@ -151,7 +151,7 @@
                                 <rule>
                                     <element>CLASS</element>
                                     <includes>
-                                        <include>com.emall.backend.service.OrderService</include>
+                                        <include>com.zhoubibi.emall.service.OrderService</include>
                                     </includes>
                                     <limits>
                                         <limit>

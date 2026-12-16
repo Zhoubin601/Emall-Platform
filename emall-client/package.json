@@ -1,5 +1,5 @@
 {
-  "name": "emall-client",
+  "name": "@zhoubibi/emall-client",
   "private": true,
   "version": "0.0.0",
   "type": "module",

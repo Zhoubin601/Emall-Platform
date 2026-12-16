@@ -1,0 +1,127 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.zhoubibi.ai.ragent.user.service.impl;
+
+import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.zhoubibi.ai.ragent.user.controller.request.LoginRequest;
+import com.zhoubibi.ai.ragent.user.controller.vo.LoginVO;
+import com.zhoubibi.ai.ragent.user.dao.entity.UserDO;
+import com.zhoubibi.ai.ragent.user.dao.mapper.UserMapper;
+import com.zhoubibi.ai.ragent.user.enums.UserRole;
+import com.zhoubibi.ai.ragent.framework.exception.ClientException;
+import com.zhoubibi.ai.ragent.user.service.AuthService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class AuthServiceImpl implements AuthService {
+
+    private static final String DEFAULT_AVATAR_URL = "https://avatars.githubusercontent.com/u/583231?v=4";
+
+    private final UserMapper userMapper;
+
+    @Override
+    public LoginVO login(LoginRequest requestParam) {
+        String username = requestParam.getUsername();
+        String password = requestParam.getPassword();
+        if (StrUtil.isBlank(username) || StrUtil.isBlank(password)) {
+            throw new ClientException("用户名或密码不能为空");
+        }
+        UserDO user = findByUsername(username);
+        if (user == null || !passwordMatches(password, user.getPassword())) {
+            throw new ClientException("用户名或密码错误");
+        }
+        return issueSession(user);
+    }
+
+    @Override
+    public void logout() {
+        StpUtil.logout();
+    }
+
+    private UserDO findByUsername(String username) {
+        if (StrUtil.isBlank(username)) {
+            return null;
+        }
+        return userMapper.selectOne(
+                Wrappers.lambdaQuery(UserDO.class)
+                        .eq(UserDO::getUsername, username)
+                        .eq(UserDO::getDeleted, 0)
+        );
+    }
+
+    private boolean passwordMatches(String input, String stored) {
+        if (stored == null) {
+            return input == null;
+        }
+        return stored.equals(input);
+    }
+
+    @Override
+    public LoginVO loginFromMall(Long mallUserId, boolean administrator) {
+        if (mallUserId == null) {
+            throw new ClientException("票据缺少商城用户 ID");
+        }
+
+        String role = (administrator ? UserRole.ADMIN : UserRole.USER).getCode();
+        UserDO user = findMallUser(mallUserId);
+        if (user == null) {
+            String id = IdWorker.getIdStr();
+            userMapper.insertMallUserIfAbsent(UserDO.builder()
+                    .id(id)
+                    .mallUserId(mallUserId)
+                    .username("mall_" + id)
+                    .password(UUID.randomUUID().toString())
+                    .role(role)
+                    .build());
+            user = findMallUser(mallUserId);
+        }
+        if (user == null) {
+            throw new ClientException("关联的 Ragent 账号已停用，请联系管理员");
+        }
+        if (!role.equals(user.getRole())) {
+            throw new ClientException("商城与 Ragent 的账号角色不一致，请检查绑定");
+        }
+        return issueSession(user);
+    }
+
+    private UserDO findMallUser(Long mallUserId) {
+        return userMapper.selectOne(
+                Wrappers.lambdaQuery(UserDO.class)
+                        .eq(UserDO::getMallUserId, mallUserId)
+                        .eq(UserDO::getDeleted, 0)
+        );
+    }
+
+    private LoginVO issueSession(UserDO user) {
+        if (user.getId() == null) {
+            throw new ClientException("用户信息异常");
+        }
+
+        String loginId = user.getId().toString();
+        StpUtil.login(loginId);
+        String avatar = StrUtil.isBlank(user.getAvatar()) ? DEFAULT_AVATAR_URL : user.getAvatar();
+        return new LoginVO(loginId, user.getRole(), StpUtil.getTokenValue(), avatar);
+    }
+}
