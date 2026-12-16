@@ -103,4 +103,4 @@ node scripts/import-emall-knowledge.mjs
 ## 文档与来源
 
 - [操作手册](docs/manuals/) · [架构实践总结](docs/PROJECT_PRACTICE_SUMMARY.md) · [测试说明](docs/TESTING.md)
-- E-MALL 代码采用 [MIT](LICENSE)。Ragent 代码来自 [nageoffer/ragent](https://github.com/nageoffer/ragent)，基于上游提交 `efa66ac4`，适用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)。
+- E-MALL 代码采用 [MIT](LICENSE)。Ragent 代码适用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)。
