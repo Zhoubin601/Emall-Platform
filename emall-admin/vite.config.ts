@@ -25,9 +25,9 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
+              // ECharts 与 zrender 需要一起初始化，按大小拆包会打乱模块执行顺序。
               name: 'echarts',
-              test: /node_modules[\\/](echarts|zrender)[\\/]/,
-              maxSize: 1_000_000
+              test: /node_modules[\\/](echarts|zrender)[\\/]/
             }
           ]
         }
