@@ -37,6 +37,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -65,10 +67,12 @@ public class EmallOrderQueryMcpExecutor {
                 .tool(Tool.builder()
                         .name(TOOL_ID)
                         .description("查询当前登录用户在 E-MALL 商城的订单、商品明细、金额和状态。"
-                                + "提供商城订单编号时查单笔详情，未提供时查最近几笔。"
+                                + "提供商城订单编号时查单笔详情；列表可按下单月份、退款状态筛选。"
                                 + "用户想看发货状态但没有订单编号时，先用本工具查找对应订单。")
                         .inputSchema(McpToolSchema.object()
                                 .optional(string("orderSn", "E-MALL 订单编号，省略时查询最近订单"))
+                                .optional(string("month", "筛选下单月份，格式 YYYY-MM，只用于订单列表"))
+                                .optional(string("scope", "只查退款相关订单时传 refund，只用于订单列表").options(List.of("refund")))
                                 .optional(integer("limit", "查询最近订单的条数，默认 %d，最多 %d"
                                         .formatted(DEFAULT_LIMIT, MAX_LIMIT)).defaultTo(DEFAULT_LIMIT))
                                 .build())
@@ -94,9 +98,20 @@ public class EmallOrderQueryMcpExecutor {
                         .map(order -> describe(mallUserId, List.of(order)))
                         .orElseGet(EmallOrderSupport::orderNotFound);
             }
-            int requested = MapUtil.getInt(McpToolResults.args(request), "limit", DEFAULT_LIMIT);
+            Map<String, Object> arguments = McpToolResults.args(request);
+            String rawMonth = StrUtil.trimToNull(MapUtil.getStr(arguments, "month"));
+            if (rawMonth != null && !rawMonth.matches("[0-9]{4}-[0-9]{2}")) {
+                return McpToolResults.error("下单月份请使用 YYYY-MM 格式。");
+            }
+            YearMonth month = rawMonth == null ? null : YearMonth.parse(rawMonth);
+            boolean refundOnly = "refund".equals(arguments.get("scope"));
+            int requested = MapUtil.getInt(arguments, "limit", DEFAULT_LIMIT);
             int limit = Math.max(1, Math.min(MAX_LIMIT, requested));
-            return describe(mallUserId, orderMapper.selectRecent(mallUserId, limit));
+            return describe(mallUserId, orderMapper.selectRecent(mallUserId,
+                    month == null ? null : month.atDay(1).atStartOfDay(),
+                    month == null ? null : month.plusMonths(1).atDay(1).atStartOfDay(), refundOnly, limit));
+        } catch (DateTimeParseException e) {
+            return McpToolResults.error("下单月份请使用有效的 YYYY-MM。");
         } catch (DataAccessException e) {
             log.error("商城订单 MCP 查询失败", e);
             return McpToolResults.failure("商城订单查询", e);
@@ -105,7 +120,7 @@ public class EmallOrderQueryMcpExecutor {
 
     private CallToolResult describe(long mallUserId, List<EmallOrderDO> matches) {
         if (matches.isEmpty()) {
-            return McpToolResults.success("当前商城账号下还没有订单。");
+            return McpToolResults.success("当前商城账号下未查到符合条件的订单。");
         }
         List<Long> orderIds = matches.stream().map(EmallOrderDO::id).toList();
         Map<Long, List<EmallOrderItemDO>> itemsByOrder = orderItemMapper.selectByOrderIds(mallUserId, orderIds)
@@ -114,12 +129,13 @@ public class EmallOrderQueryMcpExecutor {
         for (EmallOrderDO order : matches) {
             result.append("订单 ").append(order.orderSn()).append(" | ")
                     .append(EmallOrderSupport.orderStatus(order.status())).append(" | 金额 ¥")
-                    .append(order.totalAmount().toPlainString()).append(" | 下单 ")
-                    .append(order.createTime().format(EmallToolSupport.MALL_TIME)).append('\n');
+                    .append(order.totalAmount() == null ? "未记录" : order.totalAmount().toPlainString()).append(" | 下单 ")
+                    .append(order.createTime() == null ? "时间未记录" : order.createTime().format(EmallToolSupport.MALL_TIME))
+                    .append('\n');
             for (EmallOrderItemDO item : itemsByOrder.getOrDefault(order.id(), List.of())) {
                 result.append("- ").append(StrUtil.blankToDefault(item.productName(), "未记录商品名称"));
                 if (item.productCount() != null) {
-                    result.append(" ×").append(item.productCount());
+                    result.append(" ×").append(item.productCount()).append(" 件");
                 }
                 if (item.productPrice() != null) {
                     result.append(" | 单价 ¥").append(item.productPrice().toPlainString());

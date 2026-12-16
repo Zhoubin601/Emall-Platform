@@ -95,7 +95,8 @@ public class EmallSkuQueryMcpExecutor {
                 return McpToolResults.success("未找到该在售商品的匹配规格。");
             }
             String summary = skus.stream().map(this::describe).collect(Collectors.joining("\n"));
-            return McpToolResults.success(skus.get(0).productName() + "\n" + summary);
+            return McpToolResults.success(skus.get(0).productName() + "\n"
+                    + EmallToolSupport.listHeading("项规格", skus.get(0).matchCount(), skus.size()) + summary);
         } catch (McpToolException e) {
             return McpToolResults.error(e.getMessage());
         } catch (DataAccessException e) {

@@ -44,9 +44,10 @@ E-MALL 是一个 B2C 电商项目，包含 Vue 买家商城、Vue 运营后台�
 Copy-Item .env.example .env
 ```
 
-修改根目录 `.env` 中的 PostgreSQL、Redis 和 RustFS 凭据，并按默认模型配置添加以下两个变量。实际凭据保存在本机的 `.env` 中。
+修改根目录 `.env` 中的 PostgreSQL、Redis 和 RustFS 凭据。商城默认用 DeepSeek 处理 Agent 对话，SiliconFlow 生成知识库向量，可配置百炼参与检索精排和模型路由。
 
 ```dotenv
+SILICONFLOW_API_KEY=替换为你的 SiliconFlow 密钥
 BAILIAN_API_KEY=替换为你的百炼密钥
 DEEPSEEK_API_KEY=替换为你的DeepSeek密钥
 ```
@@ -69,9 +70,18 @@ docker compose --env-file .env -f ragent-server/compose.yaml ps
 | `com.nageoffer.ai.ragent.mcp.McpServerApplication` | `mcp-server` | `9099` |
 | `com.nageoffer.ai.ragent.RagentApplication` | `bootstrap` | `9090` |
 
-Ragent API 的路径前缀为 `/api/ragent`。Ragent 使用宿主机 `6380` 端口的 Redis，可以和 E-MALL 的 Redis 同时运行。启动时会自动升级已有 PostgreSQL 数据库，添加商城账号关联所需的 `mall_user_id`。
+Ragent API 的路径前缀为 `/api/ragent`。Ragent 使用宿主机 `6380` 端口的 Redis，可以和 E-MALL 的 Redis 同时运行。启动时会增量升级已有 PostgreSQL 数据库，补齐商城工具节点、账号关联字段和默认知识库提示词。已有库需包含 RAgent 导入基线的表结构。
 
 ### 4. 启动 Ragent 前端
+
+Windows 可以从仓库根目录打包并启动 MCP、RAgent 和 Vue。使用 `-Engine workflow` 切换到 Workflow，使用 `-SkipMiddleware` 连接已经运行的中间件。
+
+```powershell
+./ragent-server/mvnw.cmd -f ragent-server/pom.xml -pl bootstrap,mcp-server -am '-DskipTests' package
+./scripts/start-ragent.ps1 -Engine agent
+```
+
+单独启动 Vue 时执行以下命令。
 
 ```powershell
 npm.cmd --prefix ragent-frontend ci
@@ -84,7 +94,7 @@ npm.cmd --prefix ragent-frontend run dev
 
 在仓库根目录 `.env` 和 `mall-backend/.env` 中设置相同的 `RAGENT_SSO_SECRET`。两个后端重新启动后，从买家商城首页的「客户服务 → 咨询 AI 客服」进入。Ragent 后端默认通过 `http://localhost:8080` 访问商城后端，可在根目录 `.env` 中用 `MALL_SSO_BASE_URL` 指定其他地址。
 
-商城客服的订单、发货状态、商品、规格库存和个人优惠券查询由现有 MCP 服务提供。启用方法和修改记录见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
+商城客服通过 MCP 查询订单、发货状态、商品、SKU 和个人优惠券。创建待付款订单、取消订单、申请退款审核和提交客服反馈会在 Agent 中要求确认，并交给商城后端执行。工具配置见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
 
 本地跨站跳转沿用当前浏览器的主机名，商城和 Ragent 分别使用 `5173` 和 `5175`。部署到自定义端口或不同域名时，在 `emall-client/.env` 中设置 `VITE_RAGENT_ORIGIN`，在 `ragent-frontend/.env` 中设置 `VITE_MALL_ORIGIN`，然后重新构建各自的前端。填写浏览器可访问的完整来源，例如 `https://agent.example.com`。
 

@@ -17,8 +17,6 @@ export interface StreamOptions {
   url: string;
   headers?: Record<string, string>;
   signal?: AbortSignal;
-  retryCount?: number;
-  retryDelayMs?: number;
 }
 function parseData(raw: string): unknown {
   if (!raw) return "";
@@ -37,6 +35,7 @@ async function readSseStream(response: Response, handlers: StreamHandlers, signa
   let buffer = "";
   let eventName = "message";
   let dataLines: string[] = [];
+  let ended = false;
   const dispatchEvent = () => {
     if (dataLines.length === 0) {
       eventName = "message";
@@ -62,6 +61,7 @@ async function readSseStream(response: Response, handlers: StreamHandlers, signa
         handlers.onFinish?.(payload as CompletionPayload);
         break;
       case "done":
+        ended = true;
         handlers.onDone?.();
         break;
       case "cancel":
@@ -76,6 +76,7 @@ async function readSseStream(response: Response, handlers: StreamHandlers, signa
         });
         break;
       case "error":
+        ended = true;
         handlers.onError?.(new Error(String((payload as {
           error?: string;
         })?.error || payload)));
@@ -121,44 +122,26 @@ async function readSseStream(response: Response, handlers: StreamHandlers, signa
       }
     }
   }
-}
-async function streamWithRetry(options: StreamOptions, handlers: StreamHandlers): Promise<void> {
-  const {
-    url,
-    headers,
-    signal
-  } = options;
-  const retryCount = options.retryCount ?? 2;
-  const retryDelayMs = options.retryDelayMs ?? 600;
-  let attempt = 0;
-  while (attempt <= retryCount) {
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          Accept: "text/event-stream",
-          ...headers
-        },
-        signal
-      });
-      if (!response.ok) {
-        throw new Error(`SSE 请求失败（${response.status}）`);
-      }
-      await readSseStream(response, handlers, signal);
-      return;
-    } catch (error) {
-      const err = error as Error;
-      if (signal?.aborted) {
-        throw err;
-      }
-      if (attempt >= retryCount) {
-        throw err;
-      }
-      await new Promise(resolve => setTimeout(resolve, retryDelayMs * Math.pow(2, attempt)));
-      attempt += 1;
-    }
+  if (!ended && !signal?.aborted) {
+    throw new Error("连接已中断，本轮回答未完成");
   }
 }
+
+async function streamOnce(options: StreamOptions, handlers: StreamHandlers): Promise<void> {
+  const { url, headers, signal } = options;
+  const response = await fetch(url, {
+    headers: { Accept: "text/event-stream", ...headers },
+    signal
+  });
+  if (!response.ok || !response.headers.get("content-type")?.includes("text/event-stream")) {
+    const error = await response.json().catch(() => null);
+    throw new Error(typeof error?.message === "string" && error.message.trim()
+      ? error.message
+      : "请求失败（" + response.status + "）");
+  }
+  await readSseStream(response, handlers, signal);
+}
+
 export function createStreamResponse(options: StreamOptions, handlers: StreamHandlers) {
   const controller = new AbortController();
   const mergedOptions = {
@@ -166,7 +149,7 @@ export function createStreamResponse(options: StreamOptions, handlers: StreamHan
     signal: options.signal ?? controller.signal
   };
   return {
-    start: () => streamWithRetry(mergedOptions, handlers),
+    start: () => streamOnce(mergedOptions, handlers),
     cancel: () => controller.abort()
   };
 }

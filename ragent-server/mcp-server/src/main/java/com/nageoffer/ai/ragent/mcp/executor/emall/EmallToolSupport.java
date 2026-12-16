@@ -37,6 +37,12 @@ final class EmallToolSupport {
         return McpToolResults.error("无法确认商城账号，请从 E-MALL 商城客服入口登录后重试。");
     }
 
+    static String listHeading(String unit, long total, int shown) {
+        return total > shown
+                ? "共 %d %s，列出前 %d %s，其余 %d %s未列出。\n".formatted(total, unit, shown, unit, total - shown, unit)
+                : "共 %d %s。\n".formatted(shown, unit);
+    }
+
     static Long positiveId(Object value, String label) {
         if (value == null) {
             return null;

@@ -29,7 +29,8 @@ public interface EmallCouponMapper {
 
     @Select("""
             <script>
-            SELECT c.name, c.min_amount, c.discount_amount, c.end_time
+            SELECT c.name, c.min_amount, c.discount_amount, c.end_time, uc.id AS user_coupon_id,
+                   COUNT(*) OVER () AS match_count
             FROM sms_user_coupon uc
             JOIN sms_coupon c ON c.id = uc.coupon_id
             WHERE uc.user_id = #{mallUserId} AND uc.status = 0

@@ -319,8 +319,8 @@ CREATE TABLE t_intent_node (
     prompt_template       TEXT,
     sort_order            INTEGER      NOT NULL DEFAULT 0,
     enabled               SMALLINT     NOT NULL DEFAULT 1,
-    create_by             VARCHAR(20),
-    update_by             VARCHAR(20),
+    create_by             VARCHAR(64),
+    update_by             VARCHAR(64),
     create_time           TIMESTAMP  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time           TIMESTAMP  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted               SMALLINT     NOT NULL DEFAULT 0

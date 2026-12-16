@@ -57,7 +57,8 @@ public interface EmallCatalogMapper {
             )
             SELECT product_id, product_name,
                    COALESCE(MIN(CASE WHEN stock > 0 THEN current_price END), MIN(current_price)) AS price,
-                   MAX(CASE WHEN stock > 0 THEN 1 ELSE 0 END) AS in_stock
+                   MAX(CASE WHEN stock > 0 THEN 1 ELSE 0 END) AS in_stock,
+                   COUNT(*) OVER () AS match_count
             FROM matching_skus
             WHERE current_price >= 0
             <if test="maxPrice != null">
@@ -92,7 +93,8 @@ public interface EmallCatalogMapper {
             )
             SELECT sku_id, product_name, spec_name, price, promo_price,
                    CASE WHEN promo_price IS NOT NULL AND promo_stock IS NOT NULL
-                        THEN LEAST(stock, promo_stock) ELSE stock END AS available_stock
+                        THEN LEAST(stock, promo_stock) ELSE stock END AS available_stock,
+                   COUNT(*) OVER () AS match_count
             FROM matching_skus
             WHERE COALESCE(promo_price, price) >= 0
             ORDER BY available_stock DESC, sku_id

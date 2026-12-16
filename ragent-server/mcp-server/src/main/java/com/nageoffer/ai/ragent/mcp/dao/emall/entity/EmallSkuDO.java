@@ -20,5 +20,5 @@ package com.nageoffer.ai.ragent.mcp.dao.emall.entity;
 import java.math.BigDecimal;
 
 public record EmallSkuDO(long skuId, String productName, String specName, BigDecimal price,
-                         BigDecimal promoPrice, int availableStock) {
+                         BigDecimal promoPrice, int availableStock, long matchCount) {
 }

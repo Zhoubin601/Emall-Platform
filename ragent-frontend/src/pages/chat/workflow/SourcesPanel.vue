@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchEffectWithCleanup } from '@/composables/component'
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 import SourceIcon from '@/components/markdown/SourceIcon.vue'
 import { cn } from '@/lib/utils'
@@ -18,20 +18,17 @@ const messages = computed(() => ((state) => state.messages)(useChatStore()))
 const closeSourcesPanel = computed(() => ((state) => state.closeSourcesPanel)(useChatStore()))
 const open = computed(() => openedSourceMessageId.value != null)
 // 来源以 messages 为唯一数据源 按打开的消息 ID 派生 不再单独存一份副本
-// 来源以 messages 为唯一数据源 按打开的消息 ID 派生 不再单独存一份副本
 const sources = computed(
   () => messages.value.find((message) => message.id === openedSourceMessageId.value)?.sources ?? []
 )
 
 // 收起动画期间保留上一次内容 避免瞬间清空闪烁
-// 收起动画期间保留上一次内容 避免瞬间清空闪烁
 const lastSourcesRef = shallowRef(sources.value)
-if (open.value && sources.value.length > 0) {
-  lastSourcesRef.value = sources.value
-}
+watch(sources, (currentSources) => {
+  if (currentSources.length > 0) lastSourcesRef.value = currentSources
+}, { flush: 'sync' })
 const shownSources = computed(() => (open.value ? sources.value : lastSourcesRef.value))
 
-// 面板打开时按 Esc 关闭
 // 面板打开时按 Esc 关闭
 watchEffectWithCleanup(
   () => {
@@ -117,6 +114,7 @@ watchEffectWithCleanup(
 
 <style scoped>
 :where(.sources-panel-aside):is(.sources-panel-aside) {
+  --sources-panel-width: min(380px, 70vw);
   height: 100%;
   flex-shrink: 0;
   overflow: hidden;
@@ -126,7 +124,7 @@ watchEffectWithCleanup(
 }
 
 :where(.sources-panel-aside-2):is(.sources-panel-aside-2) {
-  width: 380px;
+  width: var(--sources-panel-width);
   border-left-width: 1px;
   --tw-border-opacity: 1;
   border-color: rgb(239 239 239 / var(--tw-border-opacity, 1));
@@ -139,7 +137,7 @@ watchEffectWithCleanup(
 :where(.sources-panel-stack):is(.sources-panel-stack) {
   display: flex;
   height: 100%;
-  width: 380px;
+  width: var(--sources-panel-width);
   flex-direction: column;
   --tw-bg-opacity: 1;
   background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));

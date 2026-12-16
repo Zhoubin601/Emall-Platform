@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 @Component
 public class EmallMcpCredentials {
@@ -61,6 +62,7 @@ public class EmallMcpCredentials {
             String token = JWT.create()
                     .setPayload("aud", AUDIENCE)
                     .setPayload("sub", Long.toString(mallUserId))
+                    .setPayload("jti", UUID.randomUUID().toString())
                     .setPayload("tool", toolName)
                     .setPayload("exp", Instant.now().plusSeconds(VALIDITY_SECONDS).getEpochSecond())
                     .sign(JWTSignerUtil.hs256(key));

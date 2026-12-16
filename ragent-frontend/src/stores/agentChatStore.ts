@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import type { AgentBlockUpdate, AgentBlockUI, AgentCompletionPayload, AgentConfirmPayload, AgentHintPayload, AgentMessage, AgentMessageDelta, AgentMetaPayload, AgentRawFrame, AgentSession } from "@/types/agent";
 import { batchDeleteAgentSessions, deleteAgentSession, listAgentMessages, listAgentSessions, renameAgentSession, stopAgentTask } from "@/services/agentService";
 import { buildQuery } from "@/utils/helpers";
-import { createAgentStreamResponse } from "@/services/streaming/agentStream";
+import { AgentServerError, createAgentStreamResponse } from "@/services/streaming/agentStream";
 import { applyConfirmStatus, applyTextBlockSeal, applyToolFrame, replayBlock, settleToolBlocks, toHms } from "@/lib/agentTimeline";
 import { storage } from "@/utils/storage";
 interface AgentChatState {
@@ -327,11 +327,13 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
     body?: unknown;
     assistantId: string;
     viewKey: string;
+    countsTurn?: boolean;
   }) => {
     const {
       url,
       body,
-      assistantId
+      assistantId,
+      countsTurn
     } = params;
     let viewKey = params.viewKey;
     const {
@@ -355,8 +357,8 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
         }));
       },
       onMeta: (payload: AgentMetaPayload) => {
+        if (delivered || get().streamingMessageId !== assistantId) return;
         delivered = true;
-        if (get().streamingMessageId !== assistantId) return;
         const nextId = payload.conversationId || get().currentSessionId;
         if (!nextId) return;
         if (nextId !== viewKey) {
@@ -372,7 +374,8 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
           sessions: upsertSession(state.sessions, {
             id: nextId,
             title: existing?.title || "新对话",
-            lastTime
+            lastTime,
+            ...(countsTurn ? { turns: (existing?.turns ?? 0) + 1 } : {})
           })
         }));
         // meta 前用户已点停止：此刻才拿到 taskId 补发停止指令
@@ -489,14 +492,11 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
           const lastTime = new Date().toISOString();
           const existingTitle = get().sessions.find(session => session.id === currentId)?.title || "新对话";
           const nextTitle = payload.title || existingTitle;
-          // 本地即时更新轮数徽标 与服务端 user 消息计数同口径
-          const turns = get().messages.filter(message => message.role === "user").length;
           set(state => ({
             sessions: upsertSession(state.sessions, {
               id: currentId,
               title: nextTitle,
-              lastTime,
-              turns
+              lastTime
             })
           }));
         }
@@ -575,6 +575,7 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
           messages: state.messages.map(message => message.id === state.streamingMessageId ? {
             ...message,
             status: "error" as const,
+            errorText: error instanceof AgentServerError ? error.message : undefined,
             blocks: settleBlocks(message.blocks, "interrupted")
           } : message)
         }));
@@ -722,6 +723,10 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
         setConversation({
           messages: mapped
         });
+        const turns = mapped.filter(message => message.role === "user").length;
+        set(state => ({
+          sessions: state.sessions.map(session => session.id === sessionId ? { ...session, turns } : session)
+        }));
       } catch (error) {
         if (epoch !== accountEpoch) return;
         // 回查失败要让调用方接住：那边正等着服务端表态，吞掉就只能一直「提交中」
@@ -855,7 +860,8 @@ export const useAgentChatStore = defineStateStore<AgentChatState>("agentChat", (
       await runStream({
         url,
         assistantId,
-        viewKey
+        viewKey,
+        countsTurn: true
       });
     },
     confirmPendingTool: async (messageId, blockId, approved) => {

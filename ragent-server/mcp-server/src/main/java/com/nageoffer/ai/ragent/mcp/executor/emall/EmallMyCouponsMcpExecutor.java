@@ -93,7 +93,8 @@ public class EmallMyCouponsMcpExecutor {
                         ? "当前商城账号没有未使用且未过期的优惠券。"
                         : "当前商城账号没有满足该商品小计使用门槛的有效优惠券。");
             }
-            return McpToolResults.success(coupons.stream().map(this::describe).collect(Collectors.joining("\n")));
+            String heading = EmallToolSupport.listHeading("张券", coupons.get(0).matchCount(), coupons.size());
+            return McpToolResults.success(heading + coupons.stream().map(this::describe).collect(Collectors.joining("\n")));
         } catch (McpToolException e) {
             return McpToolResults.error(e.getMessage());
         } catch (DataAccessException e) {
@@ -103,8 +104,8 @@ public class EmallMyCouponsMcpExecutor {
     }
 
     private String describe(EmallCouponDO coupon) {
-        return "- %s | 满 ¥%s 减 ¥%s | 到期 %s".formatted(
-                coupon.name(), coupon.minAmount().toPlainString(), coupon.discountAmount().toPlainString(),
+        return "- %s | 领券记录 ID %d | 满 ¥%s 减 ¥%s | 到期 %s".formatted(
+                coupon.name(), coupon.userCouponId(), coupon.minAmount().toPlainString(), coupon.discountAmount().toPlainString(),
                 coupon.endTime().format(EmallToolSupport.MALL_TIME));
     }
 }

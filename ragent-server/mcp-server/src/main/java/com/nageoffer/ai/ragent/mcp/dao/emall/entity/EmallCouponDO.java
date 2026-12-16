@@ -20,5 +20,6 @@ package com.nageoffer.ai.ragent.mcp.dao.emall.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-public record EmallCouponDO(String name, BigDecimal minAmount, BigDecimal discountAmount, LocalDateTime endTime) {
+public record EmallCouponDO(String name, BigDecimal minAmount, BigDecimal discountAmount, LocalDateTime endTime,
+                            long userCouponId, long matchCount) {
 }

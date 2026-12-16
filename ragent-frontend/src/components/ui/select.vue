@@ -405,9 +405,9 @@ export default SelectContent;
   width: 1rem;
 }
 
-:where(.select-select-content):is(.select-select-content) {
+:global(.select-select-content) {
   position: relative;
-  z-index: 50;
+  z-index: 60;
   max-height: 24rem;
   min-width: 8rem;
   overflow: hidden;
@@ -420,32 +420,31 @@ export default SelectContent;
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
-:where(.select-select-content-2):is(.select-select-content-2)[data-side="bottom"] {
+:global(.select-select-content-2[data-side="bottom"]) {
   --tw-translate-y: 0.25rem;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
-:where(.select-select-content-2):is(.select-select-content-2)[data-side="left"] {
+:global(.select-select-content-2[data-side="left"]) {
   --tw-translate-x: -0.25rem;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
-:where(.select-select-content-2):is(.select-select-content-2)[data-side="right"] {
+:global(.select-select-content-2[data-side="right"]) {
   --tw-translate-x: 0.25rem;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
-:where(.select-select-content-2):is(.select-select-content-2)[data-side="top"] {
+:global(.select-select-content-2[data-side="top"]) {
   --tw-translate-y: -0.25rem;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
-:where(.select-select-content-3):is(.select-select-content-3) {
+:global(.select-select-content-3) {
   padding: 0.25rem;
 }
 
-:where(.select-select-content-4):is(.select-select-content-4) {
-  height: var(--reka-select-trigger-height);
+:global(.select-select-content-4) {
   width: 100%;
   min-width: var(--reka-select-trigger-width);
 }

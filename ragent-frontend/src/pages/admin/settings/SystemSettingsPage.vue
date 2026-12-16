@@ -248,6 +248,19 @@ const AgentRuntimeSection = defineComponent(
                           },
                           null
                         ),
+                        _derived.value.chat.reasoningEffort
+                          ? createVNode(KV, {
+                              label: '推理强度',
+                              value: _derived.value.chat.reasoningEffort,
+                              mono: true
+                            })
+                          : null,
+                        typeof componentProps.settings.skillResident === 'boolean'
+                          ? createVNode(KV, {
+                              label: '技能常驻',
+                              value: createVNode(StateTag, { on: componentProps.settings.skillResident })
+                            })
+                          : null,
                         createVNode(
                           KV,
                           {

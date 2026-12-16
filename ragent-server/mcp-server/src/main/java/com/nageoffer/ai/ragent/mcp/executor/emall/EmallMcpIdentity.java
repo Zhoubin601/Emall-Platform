@@ -39,9 +39,14 @@ public class EmallMcpIdentity {
         }
     }
 
+    String assertion(CallToolRequest request) {
+        return request.meta() != null && request.meta().get(ASSERTION_KEY) instanceof String token
+                ? token : null;
+    }
+
     public OptionalLong userId(CallToolRequest request, String toolName) {
-        if (request.meta() == null || !(request.meta().get(ASSERTION_KEY) instanceof String token)
-                || token.length() > 1024) {
+        String token = assertion(request);
+        if (token == null || token.length() > 1024) {
             return OptionalLong.empty();
         }
         try {

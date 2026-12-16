@@ -113,6 +113,7 @@ export interface AgentSettings {
   chat: {
     provider: string;
     model: string;
+    reasoningEffort?: string | null;
   };
   maxIters: number;
   maxRetries: number;
@@ -129,6 +130,7 @@ export interface AgentSettings {
     summaryTargetChars: number;
   };
   traceEnabled: boolean;
+  skillResident?: boolean;
 }
 export interface RetrievalChannel {
   enabled: boolean;

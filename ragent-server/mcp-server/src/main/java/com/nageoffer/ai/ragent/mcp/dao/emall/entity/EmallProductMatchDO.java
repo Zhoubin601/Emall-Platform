@@ -19,5 +19,5 @@ package com.nageoffer.ai.ragent.mcp.dao.emall.entity;
 
 import java.math.BigDecimal;
 
-public record EmallProductMatchDO(long productId, String productName, BigDecimal price, boolean inStock) {
+public record EmallProductMatchDO(long productId, String productName, BigDecimal price, boolean inStock, long matchCount) {
 }

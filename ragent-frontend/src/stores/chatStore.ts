@@ -442,8 +442,7 @@ export const useChatStore = defineStateStore<ChatState>("chat", (set, get) => ({
       url,
       headers: token ? {
         Authorization: token
-      } : undefined,
-      retryCount: 1
+      } : undefined
     }, handlers);
     set({
       streamAbort: cancel

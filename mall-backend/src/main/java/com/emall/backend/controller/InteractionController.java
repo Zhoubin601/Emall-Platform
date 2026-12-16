@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import com.emall.backend.security.AuthenticatedUser;
 import com.emall.backend.security.AuthorizationService;
+import com.emall.backend.service.FeedbackService;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,20 +30,15 @@ public class InteractionController {
     @Autowired
     private AuthorizationService authorizationService;
 
+    @Autowired
+    private FeedbackService feedbackService;
+
     // === 🔽 以下为旧版兼容接口 (绝对保留，不破坏原有逻辑) 🔽 ===
     @PostMapping("/feedback/submit")
     public String submitFeedback(@RequestBody Feedback feedback, Authentication authentication) {
-        validateMessageContent(feedback);
-        if (feedback.getType() == null || feedback.getType().isBlank()
-                || "在线沟通".equals(feedback.getType())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择有效的反馈类型");
-        }
-        feedback.setUserId(authorizationService.currentUser(authentication).id());
-        feedback.setSenderRole(0);
-        feedback.setStatus(0);
-        feedback.setReply(null);
-        feedback.setCreateTime(java.time.LocalDateTime.now().withNano(0));
-        feedbackMapper.insert(feedback);
+        Feedback draft = FeedbackService.prepare(feedback == null ? null : feedback.getType(),
+                feedback == null ? null : feedback.getContent());
+        feedbackService.submit(draft, authorizationService.currentUser(authentication).id(), null);
         return "提交成功，客服将尽快为您解答！";
     }
 

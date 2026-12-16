@@ -76,6 +76,7 @@ const starLabel = computed(() => {
 
 :where(.main-layout-stack):is(.main-layout-stack) {
   display: flex;
+  min-width: 0;
   min-height: 100vh;
   flex: 1 1 0%;
   flex-direction: column;

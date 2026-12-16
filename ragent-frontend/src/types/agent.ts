@@ -98,6 +98,7 @@ export interface AgentMessage {
   thinking?: string;
   blocks?: AgentBlockUI[];
   status?: AgentMessageUiStatus;
+  errorText?: string;
   messageStatus?: AgentPersistedMessageStatus;
   createdAt?: string;
   // 服务端耗时 直播与回放同源

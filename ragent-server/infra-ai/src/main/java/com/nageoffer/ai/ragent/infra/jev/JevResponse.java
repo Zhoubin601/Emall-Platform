@@ -15,22 +15,14 @@
  * limitations under the License.
  */
 
-package com.nageoffer.ai.ragent.rag.dto;
+package com.nageoffer.ai.ragent.infra.jev;
 
-import com.nageoffer.ai.ragent.framework.convention.RetrievedChunk;
-
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * KB 检索结果
+ * Jev 结构化评估响应
  *
- * @param groupedContext 分组后的上下文文本
- * @param intentChunks   意图 ID -> 分片列表
- * @param eligibleIntentIds 允许参与模板选择和规则注入的意图 ID
+ * @param nouls 问题标识到「答案为是的概率」的映射，取值 [0,1]
  */
-public record KbResult(String groupedContext,
-                       Map<String, List<RetrievedChunk>> intentChunks,
-                       Set<String> eligibleIntentIds) {
+public record JevResponse(Map<String, Double> nouls) {
 }

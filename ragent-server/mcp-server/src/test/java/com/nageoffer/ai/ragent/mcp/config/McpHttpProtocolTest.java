@@ -134,7 +134,7 @@ class McpHttpProtocolTest {
             EmallOrderDO ownedOrder = new EmallOrderDO(
                     100, "EMALL-1", 2, new BigDecimal("40.00"), LocalDateTime.of(2026, 1, 1, 12, 0));
             when(emallOrders.selectByOrderSn(42, "EMALL-1")).thenReturn(Optional.of(ownedOrder));
-            when(emallOrders.selectRecent(42, 20)).thenReturn(List.of(ownedOrder));
+            when(emallOrders.selectRecent(42, null, null, false, 20)).thenReturn(List.of(ownedOrder));
             when(emallItems.selectByOrderIds(42, List.of(100L)))
                     .thenReturn(List.of(new EmallOrderItemDO(100, "水杯", new BigDecimal("20.00"), 2)));
 
@@ -144,7 +144,7 @@ class McpHttpProtocolTest {
                     .block(Duration.ofSeconds(5)))).contains("已发货", "实时物流轨迹");
             assertThat(text(client.callTool(orderTool, query, assertion(orderTool, 99, future, EMALL_SECRET))
                     .block(Duration.ofSeconds(5)))).contains("未找到").doesNotContain("水杯");
-            verify(emallOrders).selectRecent(42, 20);
+            verify(emallOrders).selectRecent(42, null, null, false, 20);
             verify(emallOrders).selectByOrderSn(99, "EMALL-1");
         }
     }
@@ -177,15 +177,15 @@ class McpHttpProtocolTest {
             verifyNoInteractions(emallCatalog);
 
             when(emallCatalog.searchProducts(eq("水杯"), eq(3L), eq(budget), any(LocalDateTime.class), eq(20)))
-                    .thenReturn(List.of(new EmallProductMatchDO(7, "运动水杯", new BigDecimal("19.90"), true)));
+                    .thenReturn(List.of(new EmallProductMatchDO(7, "运动水杯", new BigDecimal("19.90"), true, 2L)));
             when(emallCatalog.selectSkus(eq(7L), isNull(), eq("蓝色"), any(LocalDateTime.class), eq(20)))
                     .thenReturn(List.of(new EmallSkuDO(11, "运动水杯", "蓝色", new BigDecimal("29.90"),
-                            new BigDecimal("19.90"), 2)));
+                            new BigDecimal("19.90"), 2, 1L)));
 
             CallToolResult products = client.callTool(searchTool, search, assertion(searchTool, 42, future, EMALL_SECRET))
                     .block(Duration.ofSeconds(5));
             assertThat(products.isError()).isFalse();
-            assertThat(text(products)).contains("商品 ID 7", "¥19.90", "匹配规格有货", "/product/7");
+            assertThat(text(products)).contains("共 2 款商品", "列出前 1 款商品", "商品 ID 7", "¥19.90", "匹配规格有货", "/product/7");
 
             CallToolResult specs = client.callTool(skuTool, sku, assertion(skuTool, 42, future, EMALL_SECRET))
                     .block(Duration.ofSeconds(5));
@@ -217,7 +217,7 @@ class McpHttpProtocolTest {
 
             when(emallCoupons.selectUsable(eq(42L), eq(subtotal), any(LocalDateTime.class), eq(10)))
                     .thenReturn(List.of(new EmallCouponDO("买家专享券", new BigDecimal("30.00"),
-                            new BigDecimal("5.00"), LocalDateTime.of(2026, 12, 31, 10, 0))));
+                            new BigDecimal("5.00"), LocalDateTime.of(2026, 12, 31, 10, 0), 11L, 1L)));
 
             CallToolResult owned = client.callTool(toolId, query, assertion(toolId, 42, future, EMALL_SECRET))
                     .block(Duration.ofSeconds(5));

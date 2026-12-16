@@ -1,4 +1,6 @@
 import type { AgentBlockUpdate, AgentCompletionPayload, AgentConfirmPayload, AgentHintPayload, AgentMessageDelta, AgentMetaPayload } from "@/types/agent";
+export class AgentServerError extends Error {}
+
 export interface AgentStreamHandlers {
   onMeta?: (payload: AgentMetaPayload) => void;
   onMessage?: (payload: AgentMessageDelta) => void;
@@ -150,18 +152,18 @@ async function streamOnce(options: AgentStreamOptions, handlers: AgentStreamHand
     body: post ? JSON.stringify(body) : undefined,
     signal
   });
-  if (!response.ok) {
-    throw new Error(`SSE 请求失败（${response.status}）`);
-  }
-
-  // @IdempotentSubmit 拦截时返回 200 + JSON 体而非事件流 文案取自 JSON 体
+  // 读取会话占用、待确认、输入审核等业务拒绝的文案。
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/event-stream")) {
     const errBody = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    throw new Error(errBody?.message || "请求失败");
+    if (typeof errBody?.message === "string" && errBody.message.trim()) {
+      throw new AgentServerError(errBody.message);
+    }
+    throw new Error(response.ok ? "请求失败" : `SSE 请求失败（${response.status}）`);
   }
+  if (!response.ok) throw new Error(`SSE 请求失败（${response.status}）`);
   await readSseStream(response, handlers, signal);
 }
 export function createAgentStreamResponse(options: AgentStreamOptions, handlers: AgentStreamHandlers) {

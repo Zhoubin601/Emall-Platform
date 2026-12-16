@@ -107,7 +107,8 @@ public class EmallProductSearchMcpExecutor {
             if (matches.isEmpty()) {
                 return McpToolResults.success("未找到符合条件的在售商品。");
             }
-            return McpToolResults.success(matches.stream().map(this::describe).collect(Collectors.joining("\n")));
+            String heading = EmallToolSupport.listHeading("款商品", matches.get(0).matchCount(), matches.size());
+            return McpToolResults.success(heading + matches.stream().map(this::describe).collect(Collectors.joining("\n")));
         } catch (McpToolException e) {
             return McpToolResults.error(e.getMessage());
         } catch (DataAccessException e) {

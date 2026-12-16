@@ -30,9 +30,12 @@ spring:
     init:
       mode: always
       schema-locations:
+        - classpath:db/upgrades/261118_agent_knowledge_tool_evidence.sql
         - classpath:db/upgrades/261130_mall_sso_user.sql
         - classpath:db/upgrades/261201_emall_mcp_intents.sql
         - classpath:db/upgrades/261203_emall_shopping_mcp_intents.sql
+        - classpath:db/upgrades/261208_emall_action_mcp_intents.sql
+        - classpath:db/upgrades/261210_intent_node_actor_length.sql
 
   data:
     redis:
@@ -46,6 +49,13 @@ ragent:
   demo-mode: false
   eval:
     enabled: true
+  input-guard:
+    type: ${RAGENT_INPUT_GUARD_TYPE:llm}  # 用户输入审核：llm（standard 档，首选 qwen3.8）/ aliyun（AI 安全护栏，控制台只开内容合规与提示词攻击）/ jev（ZenMux Jev，模型取 ai.jev）/ none（不审）
+    aliyun:
+      endpoint: green-cip.cn-shanghai.aliyuncs.com
+      region-id: cn-shanghai
+      access-key-id: ${ALIBABA_CLOUD_ACCESS_KEY_ID:}
+      access-key-secret: ${ALIBABA_CLOUD_ACCESS_KEY_SECRET:}
 
 agent:
   mcp:
@@ -56,6 +66,8 @@ agent:
     provider: deepseek
     model: deepseek-flash
     reasoning-effort: max
+  skill:
+    resident: ${AGENT_SKILL_RESIDENT:false}
   max-iters: 10
   max-retries: 1
   sse-timeout-ms: 900000
@@ -97,6 +109,11 @@ rag:
 
   vector:
     type: pg
+
+  intent:
+    type: llm
+    jev:
+      min-noul: 0.4
 
   keyword:
     type: none
@@ -189,6 +206,8 @@ rag:
     # 证据相关性闸门：检索只保证返回最像的 N 条，库里没答案时照样满额返回，这里补一道相关度下限
     evidence:
       min-rerank-score: 0.2   # 整批最高精排分低于此值则整批丢弃，0=关闭；随 reranker 而变，换模型看「检索归因 - 精排分布」重测
+    # 精排与回答上下文带文档名（原样取 doc_name）：同模板文档的续块正文没有产品名，靠它分辨片段属于哪篇；来源摘录与测评 contexts 保留原文，但进上下文的片段和排名会变，测评分数随之变化
+    include-doc-name: true
 
   trace:
     enabled: true
@@ -245,12 +264,26 @@ ai:
       api-key: ${ZENMUX_API_KEY:}
       endpoints:
         chat: /api/v1/chat/completions
+        jev: /api/v1/systemone
+    zenmux-anthropic:
+      url: https://zenmux.ai
+      api-key: ${ZENMUX_API_KEY:}
+      endpoints:
+        chat: /api/anthropic/v1/messages
     siliconflow:
       url: https://api.siliconflow.cn
-      api-key: ${SILICONFLOR_API_KEY}
+      api-key: ${SILICONFLOW_API_KEY:${SILICONFLOR_API_KEY:}}
       endpoints:
         chat: /v1/chat/completions
         embedding: /v1/embeddings
+
+  jev:
+    default-model: jev-stable
+    candidates:
+      - id: jev-stable
+        provider: zenmux
+        model: typesafe/jev-1.14
+        enabled: true
 
   selection:
     failure-threshold: 2
@@ -294,7 +327,7 @@ ai:
 
     tiers:
       fast:
-        candidates: [ qwen-flash, qwen-plus, qwen3-local ]
+        candidates: [ qwen-flash, qwen-plus, deepseek-flash, qwen3-local ]
         timeout-ms: 5000
       standard:
         candidates: [ qwen3.8, qwen-plus, deepseek-flash, qwen3-local ]

@@ -30,7 +30,7 @@ const badgeName = computed(() => {
         <span class="agent-brand-tag">智能体</span>
       </div>
       <div class="agent-header-center">
-        <span class="agent-badge">
+        <span class="agent-badge" :title="badgeName">
           <span class="agent-dot" :data-status="meta.status" aria-hidden="true" />
           <span class="agent-badge-name">{{ badgeName }}</span>
         </span>
@@ -42,9 +42,9 @@ const badgeName = computed(() => {
         >
       </div>
       <div class="agent-header-right">
-        <a class="agent-head-btn agent-mall-link" :href="mallOrigin">
+        <a class="agent-head-btn agent-mall-link" :href="mallOrigin" aria-label="返回商城" title="返回商城">
           <ShoppingBag class="agent-header-icon" :stroke-width="1.5" aria-hidden="true" />
-          返回商城
+          <span class="agent-mall-label">返回商城</span>
         </a>
         <a
           :href="GITHUB_REPOSITORY_URL"
@@ -98,24 +98,14 @@ const badgeName = computed(() => {
 
 @media (max-width: 480px) {
   .agent-app .agent-header {
-    min-height: 54px;
-    height: auto;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    padding-block: 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
   }
 
-  .agent-app .agent-header-center {
-    min-width: 0;
-    max-width: 100%;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: start;
-  }
-
+  .agent-app .agent-header-center,
   .agent-app .agent-badge {
     min-width: 0;
-    padding-inline: 8px;
+    max-width: 100%;
   }
 
   .agent-app .agent-badge-name {
@@ -123,14 +113,12 @@ const badgeName = computed(() => {
     text-overflow: ellipsis;
   }
 
-  .agent-app .agent-header-right {
-    grid-column: 2;
-    grid-row: 1;
+  .agent-app .agent-mall-link {
+    padding-inline: 8px;
   }
 
-  .agent-app .agent-head-btn {
-    min-height: 36px;
-    padding-inline: 8px;
+  .agent-mall-label {
+    display: none;
   }
 }
 </style>

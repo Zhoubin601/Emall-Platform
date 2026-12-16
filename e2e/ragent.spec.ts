@@ -180,7 +180,10 @@ test('后台通过 Vue Router 导航并在返回文档列表时恢复页码', as
 })
 
 test('意图编辑模板保留校验、更新请求和返回列表', async ({ page }) => {
-  const child = { id: 22, name: '发货进度', intentCode: 'shipping', parentCode: 'order', level: 1, kind: 1 }
+  const child = {
+    id: 22, name: '发货进度', intentCode: 'shipping', parentCode: 'order', level: 1,
+    kind: 2, mcpToolId: 'query_shipping', requireConfirm: 0
+  }
   const intent = { id: 21, name: '订单查询', intentCode: 'order', level: 0, kind: 1, enabled: 1, children: [child] }
   await page.addInitScript(({ token, ...profile }) => {
     localStorage.setItem('ragent_token', token)
@@ -202,6 +205,28 @@ test('意图编辑模板保留校验、更新请求和返回列表', async ({ pa
   await expect(page.getByText(child.name, { exact: true })).toBeHidden()
   await page.getByRole('button', { name: '展开节点' }).click()
   await expect(page.getByText(child.name, { exact: true })).toBeVisible()
+
+  await page.getByText(child.name, { exact: true }).click()
+  await page.getByRole('button', { name: '编辑节点' }).click()
+  const kind = page.getByRole('combobox', { name: '类型' })
+  const options = page.getByRole('listbox')
+  await kind.click()
+  await expect(options.getByRole('option')).toHaveCount(3)
+  await options.getByRole('option', { name: /SYSTEM/ }).click()
+  await expect(kind).toHaveText('SYSTEM - 系统交互')
+  await kind.press('Space')
+  await expect(options.getByRole('option', { name: /SYSTEM/ })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(options.getByRole('option', { name: /MCP/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(kind).toHaveText('MCP - 工具调用')
+  await page.getByRole('checkbox', { name: '执行前需要用户确认' }).check()
+  const dialogUpdate = page.waitForRequest(request =>
+    request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/intent-tree/22')
+  )
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  expect((await dialogUpdate).postDataJSON()).toMatchObject({ kind: 2, requireConfirm: 1 })
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   await page.goto('/admin/intent-list/21/edit')
   const name = page.getByPlaceholder('例如：OA系统')
