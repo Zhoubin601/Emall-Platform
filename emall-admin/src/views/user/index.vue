@@ -1,9 +1,8 @@
 <script setup lang="ts">
+import { Users, UserCheck, ShieldCheck, UserX } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { 
-  Search, View, User, Phone, Message, Calendar, Plus, Edit, Delete,
-  Refresh, CircleCheck, Warning, Avatar, Lock
-} from '@element-plus/icons-vue'
+import { Search, Phone, Message, Calendar, Plus, Refresh, Lock } from '@element-plus/icons-vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 
@@ -207,62 +206,15 @@ onMounted(() => fetchUsers())
 
 <template>
   <div class="user-container">
-    <!-- 1. 顶部 Mini Bento 用户画像指标 -->
-    <div class="user-stats-grid">
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: roleFilter === '' && statusFilter === '' }"
-        @click="handleStatCardClick('all')"
-      >
-        <div class="stat-icon-wrap blue"><el-icon><User /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">全域注册账号</div>
-          <div class="stat-val">{{ userStats.total }} <span class="unit">人</span></div>
-        </div>
-        <span class="stat-tag">全景</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: roleFilter === 0 && statusFilter === 1 }"
-        @click="handleStatCardClick('buyers')"
-      >
-        <div class="stat-icon-wrap green"><el-icon><CircleCheck /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">正常流通买家</div>
-          <div class="stat-val">{{ userStats.activeBuyers }} <span class="unit">人</span></div>
-        </div>
-        <span class="stat-tag tag-green">活跃良好</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: roleFilter === 1 && statusFilter === '' }"
-        @click="handleStatCardClick('admins')"
-      >
-        <div class="stat-icon-wrap purple"><el-icon><Avatar /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">系统管理人员</div>
-          <div class="stat-val">{{ userStats.admins }} <span class="unit">人</span></div>
-        </div>
-        <span class="stat-tag tag-purple">管理权限</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: statusFilter === 0 }"
-        @click="handleStatCardClick('banned')"
-      >
-        <div class="stat-icon-wrap red"><el-icon><Warning /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">封禁受限账号</div>
-          <div class="stat-val" :class="{ 'text-danger': userStats.banned > 0 }">
-            {{ userStats.banned }} <span class="unit">人</span>
-          </div>
-        </div>
-        <span class="stat-tag tag-red" v-if="userStats.banned > 0">需复核</span>
-        <span class="stat-tag tag-green" v-else>零违规</span>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="Users" label="全部账号" :value="userStats.total"
+        :active="roleFilter === '' && statusFilter === ''" @click="handleStatCardClick('all')" />
+      <AdminStat :icon="UserCheck" label="正常买家" :value="userStats.activeBuyers" tone="good"
+        :active="roleFilter === 0 && statusFilter === 1" @click="handleStatCardClick('buyers')" />
+      <AdminStat :icon="ShieldCheck" label="管理员" :value="userStats.admins"
+        :active="roleFilter === 1 && statusFilter === ''" @click="handleStatCardClick('admins')" />
+      <AdminStat :icon="UserX" label="已封禁" :value="userStats.banned" tone="danger"
+        :active="statusFilter === 0" @click="handleStatCardClick('banned')" />
     </div>
 
     <!-- 2. 主卡片与操作工具栏 -->
@@ -307,14 +259,14 @@ onMounted(() => fetchUsers())
 
       <!-- 用户列表表格 -->
       <el-table :data="filteredUsers" style="width: 100%" v-loading="loading" class="custom-admin-table">
-        <el-table-column prop="id" label="ID" width="75" align="center">
+        <el-table-column prop="id" label="ID" width="65" align="center">
           <template #default="{ row }">
             <span class="row-id">#{{ row.id }}</span>
           </template>
         </el-table-column>
         
         <!-- 用户身份 (头像 + 账号 + 昵称) -->
-        <el-table-column label="用户身份" min-width="210">
+        <el-table-column label="用户身份" min-width="156">
           <template #default="{ row }">
             <div class="user-profile-cell">
               <el-avatar :size="42" :src="getSafeAvatar(row.avatar)" class="avatar-pill">
@@ -332,7 +284,7 @@ onMounted(() => fetchUsers())
         </el-table-column>
 
         <!-- 联系方式 -->
-        <el-table-column label="通讯方式" min-width="190">
+        <el-table-column label="通讯方式" min-width="166">
           <template #default="{ row }">
             <div class="contact-cell">
               <div class="contact-item" v-if="row.phone">
@@ -347,7 +299,7 @@ onMounted(() => fetchUsers())
         </el-table-column>
         
         <!-- 角色权限 -->
-        <el-table-column label="角色权限" width="130" align="center">
+        <el-table-column label="角色权限" width="105" align="center">
           <template #default="{ row }">
             <span class="role-capsule" :class="'role-' + row.role">
               {{ getRoleText(row.role) }}
@@ -356,7 +308,7 @@ onMounted(() => fetchUsers())
         </el-table-column>
 
         <!-- 账号状态 -->
-        <el-table-column label="账号状态" width="120" align="center">
+        <el-table-column label="账号状态" width="100" align="center">
           <template #default="{ row }">
             <el-switch 
               v-model="row.status" 
@@ -371,7 +323,7 @@ onMounted(() => fetchUsers())
         </el-table-column>
 
         <!-- 注册时间 -->
-        <el-table-column label="注册时间" width="180" align="center">
+        <el-table-column label="注册时间" width="150" align="center">
           <template #default="{ row }">
             <div class="time-cell">
               <el-icon><Calendar /></el-icon> {{ row.createTime || '-' }}
@@ -380,17 +332,14 @@ onMounted(() => fetchUsers())
         </el-table-column>
 
         <!-- 操作 -->
-        <el-table-column label="操作" width="180" fixed="right" align="center">
+        <el-table-column label="操作" width="166" fixed="right" align="center">
           <template #default="{ row }">
             <div class="actions-cell">
-              <el-button type="primary" plain size="small" :icon="View" @click="showDetails(row)">
+              <el-button type="primary" link size="small" @click="showDetails(row)">
                 详情
               </el-button>
               <el-button 
-                type="warning" 
-                plain 
-                size="small" 
-                :icon="Edit" 
+                type="primary" link size="small"
                 @click="handleEdit(row)" 
                 :disabled="row.role === 2"
               >
@@ -399,8 +348,7 @@ onMounted(() => fetchUsers())
               <el-button 
                 type="danger" 
                 link 
-                size="small" 
-                :icon="Delete" 
+                size="small"
                 @click="handleDelete(row)" 
                 :disabled="row.role === 2"
               >
@@ -481,108 +429,6 @@ onMounted(() => fetchUsers())
 </template>
 
 <style scoped>
-.user-container {
-  min-height: 100%;
-}
-
-/* 1. Mini Bento 指标网格 */
-.user-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.stat-bento-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
-
-.stat-bento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
-}
-
-.stat-bento-card.active {
-  border-color: #3b82f6;
-  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
-}
-
-.stat-icon-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  margin-right: 14px;
-  flex-shrink: 0;
-}
-
-.stat-icon-wrap.blue { background: #eff6ff; color: #2563eb; }
-.stat-icon-wrap.green { background: #ecfdf5; color: #059669; }
-.stat-icon-wrap.purple { background: #faf5ff; color: #7c3aed; }
-.stat-icon-wrap.red { background: #fef2f2; color: #dc2626; }
-
-.stat-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.stat-val {
-  font-size: 22px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.1;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.stat-val .unit {
-  font-size: 12px;
-  font-weight: normal;
-  color: #94a3b8;
-  margin-left: 2px;
-}
-
-.stat-val.text-danger {
-  color: #ef4444;
-}
-
-.stat-tag {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.stat-tag.tag-green { background: #dcfce7; color: #15803d; }
-.stat-tag.tag-purple { background: #f3e8ff; color: #6b21a8; }
-.stat-tag.tag-red { background: #fee2e2; color: #b91c1c; }
-
-/* 2. 主卡片与操作工具栏 */
 .main-user-card {
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -831,9 +677,4 @@ onMounted(() => fetchUsers())
   font-weight: 600;
 }
 
-@media (max-width: 1200px) {
-  .user-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 </style>

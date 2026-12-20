@@ -84,9 +84,9 @@ const badgeName = computed(() => {
 }
 
 .agent-app .agent-mall-link {
-  border-color: #e8c8b6;
+  border-color: var(--agent-grid-strong);
   color: var(--agent-signal-ink);
-  background: var(--agent-orange-mist);
+  background: var(--agent-highlight);
   font-weight: 600;
 }
 

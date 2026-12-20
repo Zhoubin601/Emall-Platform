@@ -3,13 +3,11 @@ import { refSetter, watchEffectWithCleanup } from '@/composables/component'
 import { computed, shallowRef } from 'vue'
 import { differenceInCalendarDays, isValid } from 'date-fns'
 import {
-  BookOpen,
   Bot,
   LogOut,
   MessageSquare,
   MoreHorizontal,
   Pencil,
-  PlayCircle,
   Plus,
   Search,
   Settings,
@@ -427,26 +425,6 @@ function openAdmin() {
             </span>
             <MoreHorizontal class="sidebar-more-horizontal" /></button></DropdownMenuTrigger
         ><DropdownMenuContent align="start" side="top" :sideOffset="8" className="sidebar-dropdown-menu-content-2"
-          ><DropdownMenuItem :asChild="true"
-            ><a
-              href="https://nageoffer.com/ragent"
-              target="_blank"
-              rel="noreferrer"
-              class="sidebar-a"
-            >
-              <BookOpen class="sidebar-pencil" />
-              官方文档
-            </a></DropdownMenuItem
-          ><DropdownMenuItem :asChild="true"
-            ><a
-              href="https://space.bilibili.com/352177376"
-              target="_blank"
-              rel="noreferrer"
-              class="sidebar-a"
-            >
-              <PlayCircle class="sidebar-pencil" />
-              哔哩哔哩
-            </a></DropdownMenuItem
           ><DropdownMenuItem
             @click="() => _store2.logout()"
             className="sidebar-dropdown-menu-item-3"
@@ -1182,11 +1160,6 @@ function openAdmin() {
 
 :global(.sidebar-dropdown-menu-content-2) {
   width: 12rem;
-}
-
-:where(.sidebar-a):is(.sidebar-a) {
-  display: flex;
-  align-items: center;
 }
 
 :where(.sidebar-dropdown-menu-item-3):is(.sidebar-dropdown-menu-item-3) {

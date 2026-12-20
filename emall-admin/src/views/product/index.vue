@@ -1,10 +1,8 @@
 <script setup lang="ts">
+import { Package, CircleCheck, BadgePercent, TriangleAlert } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { 
-  Search, Plus, Picture, Operation, Clock, 
-  Download, Upload, Goods, Discount, Warning, 
-  Coin, Refresh, Edit, Delete
-} from '@element-plus/icons-vue'
+import { Search, Plus, Picture, Operation, Clock, Download, Upload, Refresh, Edit, Delete } from '@element-plus/icons-vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -307,74 +305,17 @@ onMounted(() => { fetchCategories(); fetchProducts() })
 
 <template>
   <div class="product-container">
-    <!-- 1. 顶部商品资产小看板 (Mini Bento Metrics) -->
-    <div class="product-stats-grid">
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: statusFilter === 'all' }"
-        @click="statusFilter = 'all'"
-        title="点击查看全部商品"
-      >
-        <div class="stat-icon-wrap blue">
-          <el-icon><Goods /></el-icon>
-        </div>
-        <div class="stat-meta">
-          <div class="stat-label">全店商品储备</div>
-          <div class="stat-val">{{ productStats.total }} <span class="unit">款</span></div>
-        </div>
-        <span class="stat-tag">全景</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: statusFilter === 'active' }"
-        @click="statusFilter = statusFilter === 'active' ? 'all' : 'active'"
-        title="点击仅看在架销售商品"
-      >
-        <div class="stat-icon-wrap green">
-          <el-icon><Coin /></el-icon>
-        </div>
-        <div class="stat-meta">
-          <div class="stat-label">正常在架流通</div>
-          <div class="stat-val">{{ productStats.activeCount }} <span class="unit">款</span></div>
-        </div>
-        <span class="stat-tag tag-green">在架率 {{ productStats.total ? Math.round((productStats.activeCount / productStats.total) * 100) : 0 }}%</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: statusFilter === 'promo' }"
-        @click="statusFilter = statusFilter === 'promo' ? 'all' : 'promo'"
-        title="点击仅看秒杀促销商品"
-      >
-        <div class="stat-icon-wrap orange">
-          <el-icon><Discount /></el-icon>
-        </div>
-        <div class="stat-meta">
-          <div class="stat-label">秒杀特惠商品</div>
-          <div class="stat-val">{{ productStats.promoCount }} <span class="unit">款</span></div>
-        </div>
-        <span class="stat-tag tag-orange">官方直补</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: statusFilter === 'lowStock' }"
-        @click="statusFilter = statusFilter === 'lowStock' ? 'all' : 'lowStock'"
-        title="点击仅看库存告急商品"
-      >
-        <div class="stat-icon-wrap red">
-          <el-icon><Warning /></el-icon>
-        </div>
-        <div class="stat-meta">
-          <div class="stat-label">库存紧张预警</div>
-          <div class="stat-val" :class="{ 'text-danger': productStats.lowStockCount > 0 }">
-            {{ productStats.lowStockCount }} <span class="unit">款</span>
-          </div>
-        </div>
-        <span class="stat-tag tag-red" v-if="productStats.lowStockCount > 0">需补货</span>
-        <span class="stat-tag tag-green" v-else>储备充沛</span>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="Package" label="全部商品" :value="productStats.total"
+        :active="statusFilter === 'all'" @click="statusFilter = 'all'" />
+      <AdminStat :icon="CircleCheck" label="已上架" :value="productStats.activeCount" tone="good"
+        :hint="productStats.total ? '上架率 ' + Math.round(productStats.activeCount * 100 / productStats.total) + '%' : ''"
+        :active="statusFilter === 'active'" @click="statusFilter = statusFilter === 'active' ? 'all' : 'active'" />
+      <AdminStat :icon="BadgePercent" label="秒杀商品" :value="productStats.promoCount"
+        :active="statusFilter === 'promo'" @click="statusFilter = statusFilter === 'promo' ? 'all' : 'promo'" />
+      <AdminStat :icon="TriangleAlert" label="库存不足" :value="productStats.lowStockCount" tone="danger"
+        hint="库存 ≤ 10"
+        :active="statusFilter === 'lowStock'" @click="statusFilter = statusFilter === 'lowStock' ? 'all' : 'lowStock'" />
     </div>
 
     <!-- 2. 主商品管理表格卡片 -->
@@ -403,7 +344,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
         </div>
         
         <div class="action-controls">
-          <el-button type="success" plain :icon="Download" @click="handleExport" class="action-btn">
+          <el-button :icon="Download" @click="handleExport" class="action-btn">
             导出 Excel
           </el-button>
           
@@ -413,7 +354,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
             :http-request="handleImport"
             accept=".xlsx, .xls"
           >
-            <el-button type="warning" plain :icon="Upload" class="action-btn">批量导入</el-button>
+            <el-button :icon="Upload" class="action-btn">批量导入</el-button>
           </el-upload>
 
           <el-button type="primary" :icon="Plus" class="btn-create-product" @click="handleAdd">
@@ -423,13 +364,13 @@ onMounted(() => { fetchCategories(); fetchProducts() })
       </div>
 
       <el-table :data="filteredProducts" style="width: 100%" v-loading="loading" class="custom-admin-table">
-        <el-table-column prop="id" label="ID" width="75" align="center">
+        <el-table-column prop="id" label="ID" width="65" align="center">
           <template #default="{ row }">
             <span class="row-id">#{{ row.id }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="商品信息" min-width="280">
+        <el-table-column label="商品信息" min-width="230">
           <template #default="{ row }">
             <div class="product-cell">
               <el-image 
@@ -456,7 +397,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
           </template>
         </el-table-column>
 
-        <el-table-column label="单价体系" width="140" align="center">
+        <el-table-column label="商品单价" width="135" align="center">
           <template #default="{ row }">
             <div class="price-cell">
               <span class="base-price">¥ {{ Number(row.price).toFixed(2) }}</span>
@@ -467,7 +408,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
           </template>
         </el-table-column>
 
-        <el-table-column label="库存健康度" width="140" align="center">
+        <el-table-column label="库存状态" width="132" align="center">
           <template #default="{ row }">
             <div class="stock-pill" :class="getStockLevelClass(row.stock)">
               <span class="stock-dot"></span>
@@ -477,7 +418,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
           </template>
         </el-table-column>
 
-        <el-table-column label="销售状态" width="100" align="center">
+        <el-table-column label="销售状态" width="96" align="center">
           <template #default="{ row }">
             <el-switch 
               v-model="row.status" 
@@ -489,7 +430,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="260" fixed="right" align="center">
+        <el-table-column label="操作" width="244" fixed="right" align="center">
           <template #default="{ row }"> 
             <div class="table-actions">
               <el-button type="primary" plain size="small" class="action-pill-btn" :icon="Operation" @click="openSkuDrawer(row)">
@@ -617,108 +558,6 @@ onMounted(() => { fetchCategories(); fetchProducts() })
 </template>
 
 <style scoped>
-.product-container {
-  min-height: 100%;
-}
-
-/* 1. Mini Bento Metrics Grid */
-.product-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.stat-bento-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
-
-.stat-bento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
-}
-
-.stat-bento-card.active {
-  border-color: #3b82f6;
-  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
-}
-
-.stat-icon-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  margin-right: 14px;
-  flex-shrink: 0;
-}
-
-.stat-icon-wrap.blue { background: #eff6ff; color: #2563eb; }
-.stat-icon-wrap.green { background: #ecfdf5; color: #059669; }
-.stat-icon-wrap.orange { background: #fff7ed; color: #ea580c; }
-.stat-icon-wrap.red { background: #fef2f2; color: #dc2626; }
-
-.stat-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.stat-val {
-  font-size: 22px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.1;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.stat-val .unit {
-  font-size: 12px;
-  font-weight: normal;
-  color: #94a3b8;
-  margin-left: 2px;
-}
-
-.stat-val.text-danger {
-  color: #ef4444;
-}
-
-.stat-tag {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.stat-tag.tag-green { background: #dcfce7; color: #15803d; }
-.stat-tag.tag-orange { background: #ffedd5; color: #c2410c; }
-.stat-tag.tag-red { background: #fee2e2; color: #b91c1c; }
-
-/* 2. 主卡片与操作工具栏 */
 .main-table-card {
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -903,7 +742,7 @@ onMounted(() => { fetchCategories(); fetchProducts() })
   border-radius: 4px;
 }
 
-/* 库存健康度胶囊 */
+/* 库存状态胶囊 */
 .stock-pill {
   display: inline-flex;
   align-items: center;
@@ -1001,9 +840,4 @@ onMounted(() => { fetchCategories(); fetchProducts() })
   padding: 14px 24px;
 }
 
-@media (max-width: 1200px) {
-  .product-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 </style>

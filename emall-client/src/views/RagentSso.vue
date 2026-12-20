@@ -113,18 +113,19 @@ onMounted(async () => {
   min-height: 100dvh;
   place-items: center;
   padding: 24px;
+  color: #172f50;
   background:
-    radial-gradient(ellipse at 50% 24%, var(--em-primary-light) 8%, transparent 68%),
-    var(--em-bg-page);
+    radial-gradient(ellipse at 50% 24%, #f8fbff 8%, transparent 68%),
+    #edf6ff;
 }
 
 .sso-card {
   width: min(100%, 560px);
   overflow: hidden;
-  border: 1px solid var(--em-border);
+  border: 1px solid #b8d3f1;
   border-radius: var(--em-radius-xl);
   background: var(--em-bg-card);
-  box-shadow: 0 24px 64px -34px rgb(30 64 175 / 28%);
+  box-shadow: 0 24px 64px -34px rgb(46 104 169 / 28%);
 }
 
 .sso-services {
@@ -134,8 +135,8 @@ onMounted(async () => {
   justify-content: center;
   gap: clamp(12px, 5vw, 24px);
   padding: 30px 18px 24px;
-  border-bottom: 1px solid var(--em-border);
-  background: linear-gradient(125deg, #e7efff, #f4f8ff);
+  border-bottom: 1px solid #d8e7f8;
+  background: linear-gradient(125deg, #deedff, #eff6ff);
 }
 
 .sso-service {
@@ -163,12 +164,12 @@ onMounted(async () => {
 
 .sso-mall-icon {
   color: #fff;
-  background: var(--em-primary);
+  background: #2874db;
 }
 
 .sso-agent-icon {
-  border: 1px solid var(--em-primary-border);
-  color: var(--em-primary);
+  border: 1px solid #b8d3f1;
+  color: #1856ad;
   background: var(--em-bg-card);
 }
 
@@ -177,13 +178,13 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   margin-bottom: 24px;
-  color: var(--em-primary);
+  color: #1856ad;
 }
 
 .sso-connection::before,
 .sso-connection::after {
   flex: 1;
-  border-top: 1px dashed #96aadb;
+  border-top: 1px dashed #84afe1;
   content: '';
 }
 
@@ -210,8 +211,8 @@ onMounted(async () => {
   flex: none;
   place-items: center;
   border-radius: var(--em-radius-md);
-  color: var(--em-primary);
-  background: var(--em-primary-light);
+  color: #1856ad;
+  background: #deedff;
 }
 
 .sso-status-icon svg {
@@ -239,7 +240,7 @@ onMounted(async () => {
 
 .sso-status p {
   margin: 5px 0 0;
-  color: var(--em-text-secondary);
+  color: #425e7e;
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -248,7 +249,7 @@ onMounted(async () => {
   display: flex;
   padding-top: 14px;
   margin-top: 24px;
-  border-top: 1px solid var(--em-border);
+  border-top: 1px solid #d8e7f8;
 }
 
 .sso-back {
@@ -258,18 +259,18 @@ onMounted(async () => {
   gap: 7px;
   padding: 0 12px;
   border-radius: var(--em-radius-sm);
-  color: var(--em-primary);
+  color: #1856ad;
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .sso-back:hover {
-  background: var(--em-primary-light);
+  background: #deedff;
 }
 
 .sso-back:focus-visible {
-  outline: 2px solid var(--em-primary);
+  outline: 2px solid #2874db;
   outline-offset: 3px;
 }
 

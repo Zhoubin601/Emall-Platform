@@ -1,18 +1,8 @@
 <script setup lang="ts">
+import { GalleryHorizontal, PlayCircle, PauseCircle, ChartPie } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { 
-  Search, 
-  Plus, 
-  UploadFilled, 
-  Picture, 
-  VideoPlay, 
-  VideoPause, 
-  TrendCharts, 
-  EditPen, 
-  Delete,
-  Link,
-  Refresh
-} from '@element-plus/icons-vue'
+import { Search, Plus, UploadFilled, Picture, EditPen, Delete, Link, Refresh } from '@element-plus/icons-vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -57,7 +47,7 @@ const totalAdsCount = computed(() => adList.value.length)
 const activeAdsCount = computed(() => adList.value.filter(a => a.status === 1).length)
 const inactiveAdsCount = computed(() => adList.value.filter(a => a.status === 0).length)
 const utilizationRate = computed(() => {
-  if (totalAdsCount.value === 0) return '100%'
+  if (totalAdsCount.value === 0) return '—'
   return Math.round((activeAdsCount.value / totalAdsCount.value) * 100) + '%'
 })
 
@@ -154,39 +144,11 @@ onMounted(fetchAds)
 
 <template>
   <div class="ad-manage-wrapper">
-    <!-- 4 Mini Bento 统计指标卡 -->
-    <div class="bento-grid">
-      <div class="bento-card bento-total">
-        <div class="bento-icon-box"><el-icon><Picture /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ totalAdsCount }}</div>
-          <div class="bento-label">轮播广告位总数</div>
-        </div>
-      </div>
-
-      <div class="bento-card bento-active">
-        <div class="bento-icon-box"><el-icon><VideoPlay /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ activeAdsCount }}</div>
-          <div class="bento-label">线上生效投放中</div>
-        </div>
-      </div>
-
-      <div class="bento-card bento-inactive">
-        <div class="bento-icon-box"><el-icon><VideoPause /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ inactiveAdsCount }}</div>
-          <div class="bento-label">已暂停 / 已下架</div>
-        </div>
-      </div>
-
-      <div class="bento-card bento-rate">
-        <div class="bento-icon-box"><el-icon><TrendCharts /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ utilizationRate }}</div>
-          <div class="bento-label">广告位投放率</div>
-        </div>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="GalleryHorizontal" label="全部轮播" :value="totalAdsCount" />
+      <AdminStat :icon="PlayCircle" label="投放中" :value="activeAdsCount" tone="good" />
+      <AdminStat :icon="PauseCircle" label="已下线" :value="inactiveAdsCount" />
+      <AdminStat :icon="ChartPie" label="投放率" :value="utilizationRate" />
     </div>
 
     <!-- 主表格卡片 -->
@@ -195,9 +157,9 @@ onMounted(fetchAds)
       <div class="table-toolbar">
         <div class="toolbar-left">
           <el-radio-group v-model="statusFilter" size="default">
-            <el-radio-button label="all">全部 ({{ totalAdsCount }})</el-radio-button>
-            <el-radio-button label="active">投放中 ({{ activeAdsCount }})</el-radio-button>
-            <el-radio-button label="inactive">已下线 ({{ inactiveAdsCount }})</el-radio-button>
+            <el-radio-button value="all">全部 ({{ totalAdsCount }})</el-radio-button>
+            <el-radio-button value="active">投放中 ({{ activeAdsCount }})</el-radio-button>
+            <el-radio-button value="inactive">已下线 ({{ inactiveAdsCount }})</el-radio-button>
           </el-radio-group>
 
           <el-input 
@@ -219,13 +181,13 @@ onMounted(fetchAds)
 
       <!-- 轮播图列表表格 -->
       <el-table :data="filteredAdList" v-loading="loading" stripe class="custom-admin-table" style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" align="center">
+        <el-table-column prop="id" label="ID" width="65" align="center">
           <template #default="{ row }">
             <span class="ad-id-badge">#{{ row.id }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="海报预览 (16:9)" width="220">
+        <el-table-column label="海报预览" width="172">
           <template #default="{ row }">
             <div class="ad-preview-wrapper">
               <el-image 
@@ -246,7 +208,7 @@ onMounted(fetchAds)
           </template>
         </el-table-column>
 
-        <el-table-column prop="title" label="广告主标题与文案" min-width="200">
+        <el-table-column prop="title" label="广告标题" min-width="164">
           <template #default="{ row }">
             <div class="title-cell">
               <strong class="ad-main-title">{{ row.title }}</strong>
@@ -254,7 +216,7 @@ onMounted(fetchAds)
           </template>
         </el-table-column>
 
-        <el-table-column prop="linkUrl" label="点击跳转路径" min-width="180">
+        <el-table-column prop="linkUrl" label="跳转链接" min-width="154">
           <template #default="{ row }">
             <div class="link-cell">
               <el-icon color="#0284c7"><Link /></el-icon>
@@ -263,13 +225,13 @@ onMounted(fetchAds)
           </template>
         </el-table-column>
 
-        <el-table-column prop="sort" label="权重排序" width="110" align="center">
+        <el-table-column prop="sort" label="权重排序" width="92" align="center">
           <template #default="{ row }">
             <span class="sort-badge">第 {{ row.sort }} 帧</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="生效投放状态" width="130" align="center">
+        <el-table-column label="投放状态" width="116" align="center">
           <template #default="{ row }">
             <div class="status-toggle-cell">
               <el-switch 
@@ -285,7 +247,7 @@ onMounted(fetchAds)
           </template>
         </el-table-column>
 
-        <el-table-column label="管理操作" width="150" align="center" fixed="right">
+        <el-table-column label="管理操作" width="144" align="center" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" :icon="EditPen" @click="handleEdit(row)">编辑</el-button>
             <el-button link type="danger" :icon="Delete" @click="handleDelete(row.id)">删除</el-button>
@@ -334,7 +296,7 @@ onMounted(fetchAds)
 
         <el-row :gutter="20">
           <el-col :span="14">
-            <el-form-item label="点击跳转路径 (商品详情/分类页)">
+            <el-form-item label="跳转链接 (商品详情/分类页)">
               <el-input v-model="form.linkUrl" placeholder="例如: /product/101 或 /" />
             </el-form-item>
           </el-col>
@@ -347,8 +309,8 @@ onMounted(fetchAds)
 
         <el-form-item label="初始启用状态">
           <el-radio-group v-model="form.status">
-            <el-radio :label="1">立即上线投放</el-radio>
-            <el-radio :label="0">仅存为草稿 (暂不上线)</el-radio>
+            <el-radio :value="1">立即上线投放</el-radio>
+            <el-radio :value="0">仅存为草稿 (暂不上线)</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -364,71 +326,6 @@ onMounted(fetchAds)
 </template>
 
 <style scoped>
-.ad-manage-wrapper {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* 4 Mini Bento 统计卡 */
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.bento-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.bento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
-}
-
-.bento-icon-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-}
-
-.bento-total .bento-icon-box { background: #e0f2fe; color: #0284c7; }
-.bento-active .bento-icon-box { background: #dcfce7; color: #16a34a; }
-.bento-inactive .bento-icon-box { background: #f1f5f9; color: #64748b; }
-.bento-rate .bento-icon-box { background: #fef3c7; color: #d97706; }
-
-.bento-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.bento-num {
-  font-size: 24px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.2;
-}
-
-.bento-label {
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 2px;
-}
-
-/* 表格卡片 */
 .main-table-card {
   border-radius: 16px;
   border: 1px solid #e2e8f0;
@@ -469,7 +366,7 @@ onMounted(fetchAds)
 }
 
 .ad-preview-wrapper {
-  width: 180px;
+  width: 100%;
   height: 75px;
   border-radius: 8px;
   overflow: hidden;

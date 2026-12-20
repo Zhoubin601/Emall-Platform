@@ -1,12 +1,10 @@
 <script setup lang="ts">
+import { ClipboardList, PackageOpen, Truck, RotateCcw } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, onMounted, reactive, computed } from 'vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { 
-  Ticket, View, Search, Refresh, ArrowDown, Download, 
-  Check, Close, Van, CircleClose, Setting, Delete, 
-  CopyDocument, Box, Warning, Clock, Picture
-} from '@element-plus/icons-vue'
+import { View, Search, Refresh, ArrowDown, Download, Check, Close, Van, CircleClose, Setting, Delete, CopyDocument, Clock, Picture } from '@element-plus/icons-vue'
 
 interface OrderItem {
   id: number;
@@ -44,6 +42,14 @@ const searchForm = reactive({
 })
 
 const activeTab = ref('all')
+const statusTabs = [
+  { key: 'all', label: '全部订单' },
+  { key: '1', label: '待发货' },
+  { key: '2', label: '待收货' },
+  { key: '3', label: '已完成' },
+  { key: '6', label: '退款审批' },
+  { key: '0', label: '待支付' },
+]
 
 const orderStats = computed(() => {
   const total = orderList.value.length
@@ -244,111 +250,26 @@ onMounted(() => fetchOrders())
 
 <template>
   <div class="order-container">
-    <!-- 1. 履约调度控制台顶部 Bento 管道指标 -->
-    <div class="order-pipeline-grid">
-      <div 
-        class="pipeline-card" 
-        :class="{ active: activeTab === 'all' }" 
-        @click="handleTabChange('all')"
-      >
-        <div class="p-icon blue"><el-icon><Ticket /></el-icon></div>
-        <div class="p-body">
-          <div class="p-title">全域总订单</div>
-          <div class="p-num">{{ orderStats.total }} <span class="unit">单</span></div>
-        </div>
-        <span class="p-status-pill">全部</span>
-      </div>
-
-      <div 
-        class="pipeline-card highlight-orange" 
-        :class="{ active: activeTab === '1' }" 
-        @click="handleTabChange('1')"
-      >
-        <div class="p-icon orange"><el-icon><Box /></el-icon></div>
-        <div class="p-body">
-          <div class="p-title">待发货履约</div>
-          <div class="p-num">{{ orderStats.pendingShip }} <span class="unit">单</span></div>
-        </div>
-        <span class="p-status-pill orange-pill" v-if="orderStats.pendingShip > 0">需打单</span>
-      </div>
-
-      <div 
-        class="pipeline-card" 
-        :class="{ active: activeTab === '2' }" 
-        @click="handleTabChange('2')"
-      >
-        <div class="p-icon sky"><el-icon><Van /></el-icon></div>
-        <div class="p-body">
-          <div class="p-title">干线运输中</div>
-          <div class="p-num">{{ orderStats.shipping }} <span class="unit">单</span></div>
-        </div>
-        <span class="p-status-pill">在途</span>
-      </div>
-
-      <div 
-        class="pipeline-card highlight-red" 
-        :class="{ active: activeTab === '6' }" 
-        @click="handleTabChange('6')"
-      >
-        <div class="p-icon red"><el-icon><Warning /></el-icon></div>
-        <div class="p-body">
-          <div class="p-title">售后退款审批</div>
-          <div class="p-num text-danger">{{ orderStats.refundReq }} <span class="unit">单</span></div>
-        </div>
-        <span class="p-status-pill red-pill" v-if="orderStats.refundReq > 0">紧急处理</span>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="ClipboardList" label="本页订单" :value="orderStats.total"
+        :active="activeTab === 'all'" @click="handleTabChange('all')" />
+      <AdminStat :icon="PackageOpen" label="本页待发货" :value="orderStats.pendingShip" tone="warning"
+        :active="activeTab === '1'" @click="handleTabChange('1')" />
+      <AdminStat :icon="Truck" label="本页待收货" :value="orderStats.shipping"
+        :active="activeTab === '2'" @click="handleTabChange('2')" />
+      <AdminStat :icon="RotateCcw" label="本页退款待审核" :value="orderStats.refundReq" tone="danger"
+        :active="activeTab === '6'" @click="handleTabChange('6')" />
     </div>
 
     <!-- 2. 主卡片与操作工具栏 -->
     <el-card class="main-order-card" shadow="never">
-      <!-- 管道式快捷筛选标签栏 -->
-      <div class="pipeline-tab-bar">
-        <div 
-          class="tab-item" 
-          :class="{ active: activeTab === 'all' }" 
-          @click="handleTabChange('all')"
-        >
-          全部订单
-        </div>
-        <div 
-          class="tab-item" 
-          :class="{ active: activeTab === '1' }" 
-          @click="handleTabChange('1')"
-        >
-          待发货
-          <span class="tab-badge" v-if="orderStats.pendingShip > 0">{{ orderStats.pendingShip }}</span>
-        </div>
-        <div 
-          class="tab-item" 
-          :class="{ active: activeTab === '2' }" 
-          @click="handleTabChange('2')"
-        >
-          运输中
-        </div>
-        <div 
-          class="tab-item" 
-          :class="{ active: activeTab === '3' }" 
-          @click="handleTabChange('3')"
-        >
-          已完成
-        </div>
-        <div 
-          class="tab-item alert-tab" 
-          :class="{ active: activeTab === '6' }" 
-          @click="handleTabChange('6')"
-        >
-          退款审批
-          <span class="tab-badge red" v-if="orderStats.refundReq > 0">{{ orderStats.refundReq }}</span>
-        </div>
-        <div 
-          class="tab-item" 
-          :class="{ active: activeTab === '0' }" 
-          @click="handleTabChange('0')"
-        >
-          待支付
-        </div>
+      <div class="pipeline-tab-bar" role="group" aria-label="按订单状态筛选">
+        <button v-for="tab in statusTabs" :key="tab.key" class="tab-item"
+          :class="{ active: activeTab === tab.key }" :aria-pressed="activeTab === tab.key"
+          @click="handleTabChange(tab.key)">
+          {{ tab.label }}
+        </button>
       </div>
-
       <!-- 搜索表单栏 -->
       <div class="filter-toolbar">
         <div class="search-inputs">
@@ -371,9 +292,7 @@ onMounted(() => fetchOrders())
 
         <div class="export-actions">
           <el-button 
-            type="success" 
-            plain 
-            :icon="Download" 
+            :icon="Download"
             @click="handleExport"
             :loading="exportLoading"
             class="btn-export"
@@ -386,7 +305,7 @@ onMounted(() => fetchOrders())
       <!-- 核心订单列表表格 -->
       <el-table :data="orderList" v-loading="loading" class="custom-admin-table" style="width: 100%">
         <!-- 订单单号与下单时间 -->
-        <el-table-column label="订单编号 / 下单时间" min-width="210">
+        <el-table-column label="订单编号 / 下单时间" min-width="195">
           <template #default="{ row }">
             <div class="order-id-cell">
               <div class="sn-row">
@@ -407,7 +326,7 @@ onMounted(() => fetchOrders())
         </el-table-column>
 
         <!-- 订购商品预览 (核心体验增强：直接看到买的什么) -->
-        <el-table-column label="订购商品明细" min-width="280">
+        <el-table-column label="商品明细" min-width="200">
           <template #default="{ row }">
             <div class="order-items-preview" v-if="row.items && row.items.length">
               <div class="item-row" v-for="item in row.items.slice(0, 2)" :key="item.id">
@@ -442,14 +361,14 @@ onMounted(() => fetchOrders())
         </el-table-column>
 
         <!-- 买家信息 -->
-        <el-table-column prop="userId" label="买家" width="100" align="center">
+        <el-table-column prop="userId" label="买家" width="85" align="center">
           <template #default="{ row }">
             <span class="user-pill">UID: {{ row.userId }}</span>
           </template>
         </el-table-column>
 
         <!-- 金额体系 -->
-        <el-table-column label="实付金额" width="130" align="center">
+        <el-table-column label="实付金额" width="108" align="center">
           <template #default="{ row }">
             <div class="amount-cell">
               <span class="main-amount">¥ {{ row.totalAmount }}</span>
@@ -459,8 +378,8 @@ onMounted(() => fetchOrders())
           </template>
         </el-table-column>
 
-        <!-- 履约状态 -->
-        <el-table-column label="履约状态" width="130" align="center">
+        <!-- 订单状态 -->
+        <el-table-column label="订单状态" width="120" align="center">
           <template #default="{ row }">
             <div class="status-capsule" :class="'status-' + row.status">
               <span class="status-dot"></span>
@@ -470,7 +389,7 @@ onMounted(() => fetchOrders())
         </el-table-column>
 
         <!-- 快捷操作列 -->
-        <el-table-column label="履约与管理" width="220" fixed="right" align="center">
+        <el-table-column label="操作" width="208" fixed="right" align="center">
           <template #default="{ row }">
             <div class="order-actions">
               <!-- 待发货：一键发货 -->
@@ -639,127 +558,6 @@ onMounted(() => fetchOrders())
 </template>
 
 <style scoped>
-.order-container {
-  min-height: 100%;
-}
-
-/* 1. 顶部 Bento 履约指标看板 */
-.order-pipeline-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.pipeline-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
-
-.pipeline-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
-}
-
-.pipeline-card.active {
-  border-color: #3b82f6;
-  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
-}
-
-.pipeline-card.highlight-orange.active {
-  border-color: #f97316;
-  background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
-}
-
-.pipeline-card.highlight-red.active {
-  border-color: #ef4444;
-  background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
-}
-
-.p-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  margin-right: 14px;
-  flex-shrink: 0;
-}
-
-.p-icon.blue { background: #eff6ff; color: #2563eb; }
-.p-icon.orange { background: #fff7ed; color: #ea580c; }
-.p-icon.sky { background: #f0f9ff; color: #0284c7; }
-.p-icon.red { background: #fef2f2; color: #dc2626; }
-
-.p-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.p-title {
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.p-num {
-  font-size: 22px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.1;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.p-num .unit {
-  font-size: 12px;
-  font-weight: normal;
-  color: #94a3b8;
-  margin-left: 2px;
-}
-
-.p-status-pill {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.orange-pill {
-  background: #ffedd5;
-  color: #c2410c;
-}
-
-.red-pill {
-  background: #fee2e2;
-  color: #b91c1c;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
-
-/* 2. 主卡片与操作区 */
 .main-order-card {
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -802,26 +600,6 @@ onMounted(() => fetchOrders())
   background: #eff6ff;
 }
 
-.tab-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: #e2e8f0;
-  color: #334155;
-}
-
-.tab-item.active .tab-badge {
-  background: #2563eb;
-  color: #ffffff;
-}
-
-.tab-badge.red {
-  background: #ef4444 !important;
-  color: #ffffff !important;
-}
-
-/* 过滤工具栏 */
 .filter-toolbar {
   display: flex;
   justify-content: space-between;
@@ -1026,7 +804,7 @@ onMounted(() => fetchOrders())
   font-weight: 600;
 }
 
-/* 履约状态胶囊 */
+/* 订单状态胶囊 */
 .status-capsule {
   display: inline-flex;
   align-items: center;
@@ -1051,7 +829,7 @@ onMounted(() => fetchOrders())
 .status-1 { background: #ffedd5; color: #c2410c; }
 .status-1 .status-dot { background: #ea580c; }
 
-/* 2: 已发货/运输中 */
+/* 2: 已发货/待收货 */
 .status-2 { background: #e0f2fe; color: #0369a1; }
 .status-2 .status-dot { background: #0284c7; }
 
@@ -1068,7 +846,7 @@ onMounted(() => fetchOrders())
 .status-5 .status-dot { background: #64748b; }
 
 /* 6: 退款申请中 */
-.status-6 { background: #fee2e2; color: #b91c1c; animation: pulse 2s infinite; }
+.status-6 { background: #fee2e2; color: #b91c1c; }
 .status-6 .status-dot { background: #ef4444; }
 
 /* 操作按钮 */
@@ -1158,9 +936,4 @@ onMounted(() => fetchOrders())
   color: #0f172a;
 }
 
-@media (max-width: 1200px) {
-  .order-pipeline-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 </style>

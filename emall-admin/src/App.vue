@@ -1,13 +1,9 @@
-<template>
-  <router-view />
-</template>
+<script setup lang="ts">
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+</script>
 
-<style>
-/* 确保全屏显示，清除默认边距 */
-html, body, #app {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  width: 100%;
-}
-</style>
+<template>
+  <el-config-provider :locale="zhCn">
+    <router-view />
+  </el-config-provider>
+</template>

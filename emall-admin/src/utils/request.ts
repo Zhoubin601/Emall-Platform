@@ -40,7 +40,7 @@ request.interceptors.response.use(
         ElMessage.warning('登录已失效，请重新登录')
         window.location.assign('/login')
       }
-    } else {
+    } else if (error.config?.url !== '/user/adminLogin') {
       ElMessage.error(error.response?.data?.message || error.message || '网络请求失败，请检查后端是否启动')
     }
     return Promise.reject(error)

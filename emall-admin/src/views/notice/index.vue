@@ -1,17 +1,8 @@
 <script setup lang="ts">
+import { Megaphone, Eye, EyeOff, ChartPie } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { 
-  Plus, 
-  EditPen, 
-  Delete, 
-  Position, 
-  Bell, 
-  Check, 
-  Hide, 
-  TrendCharts, 
-  Search, 
-  Refresh 
-} from '@element-plus/icons-vue'
+import { Plus, EditPen, Delete, Position, Search, Refresh } from '@element-plus/icons-vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -54,7 +45,7 @@ const totalNoticesCount = computed(() => noticeList.value.length)
 const activeNoticesCount = computed(() => noticeList.value.filter(n => n.isActive === 1).length)
 const inactiveNoticesCount = computed(() => noticeList.value.filter(n => n.isActive === 0).length)
 const coverageRate = computed(() => {
-  if (totalNoticesCount.value === 0) return '100%'
+  if (totalNoticesCount.value === 0) return '—'
   return Math.round((activeNoticesCount.value / totalNoticesCount.value) * 100) + '%'
 })
 
@@ -137,39 +128,11 @@ onMounted(fetchNotices)
 
 <template>
   <div class="notice-manage-wrapper">
-    <!-- 4 Mini Bento 统计指标卡 -->
-    <div class="bento-grid">
-      <div class="bento-card bento-total">
-        <div class="bento-icon-box"><el-icon><Bell /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ totalNoticesCount }}</div>
-          <div class="bento-label">全站公告总数</div>
-        </div>
-      </div>
-
-      <div class="bento-card bento-active">
-        <div class="bento-icon-box"><el-icon><Check /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ activeNoticesCount }}</div>
-          <div class="bento-label">前台生效展示中</div>
-        </div>
-      </div>
-
-      <div class="bento-card bento-inactive">
-        <div class="bento-icon-box"><el-icon><Hide /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ inactiveNoticesCount }}</div>
-          <div class="bento-label">草稿 / 已隐藏</div>
-        </div>
-      </div>
-
-      <div class="bento-card bento-rate">
-        <div class="bento-icon-box"><el-icon><TrendCharts /></el-icon></div>
-        <div class="bento-content">
-          <div class="bento-num">{{ coverageRate }}</div>
-          <div class="bento-label">在线公告活跃率</div>
-        </div>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="Megaphone" label="全部公告" :value="totalNoticesCount" />
+      <AdminStat :icon="Eye" label="展示中" :value="activeNoticesCount" tone="good" />
+      <AdminStat :icon="EyeOff" label="已隐藏" :value="inactiveNoticesCount" />
+      <AdminStat :icon="ChartPie" label="展示率" :value="coverageRate" />
     </div>
 
     <!-- 主表格卡片 -->
@@ -178,9 +141,9 @@ onMounted(fetchNotices)
       <div class="table-toolbar">
         <div class="toolbar-left">
           <el-radio-group v-model="statusFilter" size="default">
-            <el-radio-button label="all">全部 ({{ totalNoticesCount }})</el-radio-button>
-            <el-radio-button label="active">展示中 ({{ activeNoticesCount }})</el-radio-button>
-            <el-radio-button label="inactive">已隐藏 ({{ inactiveNoticesCount }})</el-radio-button>
+            <el-radio-button value="all">全部 ({{ totalNoticesCount }})</el-radio-button>
+            <el-radio-button value="active">展示中 ({{ activeNoticesCount }})</el-radio-button>
+            <el-radio-button value="inactive">已隐藏 ({{ inactiveNoticesCount }})</el-radio-button>
           </el-radio-group>
 
           <el-input 
@@ -277,8 +240,8 @@ onMounted(fetchNotices)
 
         <el-form-item label="前台展示设置">
           <el-radio-group v-model="form.isActive">
-            <el-radio :label="1">立即上线在前台顶部轮播广播</el-radio>
-            <el-radio :label="0">暂存草稿 (暂不上线)</el-radio>
+            <el-radio :value="1">立即上线在前台顶部轮播广播</el-radio>
+            <el-radio :value="0">暂存草稿 (暂不上线)</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -295,71 +258,6 @@ onMounted(fetchNotices)
 </template>
 
 <style scoped>
-.notice-manage-wrapper { 
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 0;
-}
-
-/* 4 Mini Bento 统计卡 */
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.bento-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.bento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
-}
-
-.bento-icon-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-}
-
-.bento-total .bento-icon-box { background: #e0f2fe; color: #0284c7; }
-.bento-active .bento-icon-box { background: #dcfce7; color: #16a34a; }
-.bento-inactive .bento-icon-box { background: #fee2e2; color: #ef4444; }
-.bento-rate .bento-icon-box { background: #fef3c7; color: #d97706; }
-
-.bento-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.bento-num {
-  font-size: 24px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.2;
-}
-
-.bento-label {
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 2px;
-}
-
-/* 表格卡片 */
 .main-table-card {
   border-radius: 16px;
   border: 1px solid #e2e8f0;

@@ -105,22 +105,22 @@ onMounted(async () => {
   min-height: 100dvh;
   place-items: center;
   padding: 24px;
-  color: #29231e;
-  background-color: #f7f5f0;
+  color: #172f50;
+  background-color: #edf6ff;
   background-image:
-    radial-gradient(ellipse at 50% 30%, #fffaf2 12%, transparent 72%),
-    linear-gradient(90deg, #eae4da 1px, transparent 1px),
-    linear-gradient(#eae4da 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 30%, #f8fbff 12%, transparent 72%),
+    linear-gradient(90deg, #deedfc 1px, transparent 1px),
+    linear-gradient(#deedfc 1px, transparent 1px);
   background-size: auto, 28px 28px, 28px 28px;
 }
 
 .sso-card {
   width: min(100%, 560px);
   overflow: hidden;
-  border: 1px solid #e3d8cb;
+  border: 1px solid #b8d3f1;
   border-radius: 24px;
-  background: #fffdfa;
-  box-shadow: 0 24px 64px -34px rgb(65 43 26 / 35%);
+  background: #ffffff;
+  box-shadow: 0 24px 64px -34px rgb(46 104 169 / 28%);
 }
 
 .sso-services {
@@ -130,8 +130,8 @@ onMounted(async () => {
   justify-content: center;
   gap: clamp(12px, 5vw, 24px);
   padding: 30px 18px 24px;
-  border-bottom: 1px solid #eaded2;
-  background: linear-gradient(125deg, #f9f3ea, #fcf2e8);
+  border-bottom: 1px solid #d8e7f8;
+  background: linear-gradient(125deg, #deedff, #eff6ff);
 }
 
 .sso-service {
@@ -157,14 +157,14 @@ onMounted(async () => {
 }
 
 .sso-mall-icon {
-  border: 1px solid #e6d8c8;
-  color: #584635;
-  background: #fffcf6;
+  border: 1px solid #b8d3f1;
+  color: #1856ad;
+  background: #ffffff;
 }
 
 .sso-agent-icon {
-  color: #fff9f4;
-  background: #a84729;
+  color: #ffffff;
+  background: #2874db;
 }
 
 .sso-connection {
@@ -172,13 +172,13 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   margin-bottom: 24px;
-  color: #a84729;
+  color: #2874db;
 }
 
 .sso-connection::before,
 .sso-connection::after {
   flex: 1;
-  border-top: 1px dashed #c9a48e;
+  border-top: 1px dashed #84afe1;
   content: '';
 }
 
@@ -205,8 +205,8 @@ onMounted(async () => {
   flex: none;
   place-items: center;
   border-radius: 12px;
-  color: #a84729;
-  background: #fae8db;
+  color: #2874db;
+  background: #deedff;
 }
 
 .sso-status-icon svg {
@@ -234,7 +234,7 @@ onMounted(async () => {
 
 .sso-status p {
   margin: 5px 0 0;
-  color: #67594f;
+  color: #425e7e;
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -246,7 +246,7 @@ onMounted(async () => {
   gap: 8px 16px;
   padding-top: 14px;
   margin-top: 24px;
-  border-top: 1px solid #eee7dc;
+  border-top: 1px solid #d8e7f8;
 }
 
 .sso-actions a {
@@ -263,11 +263,11 @@ onMounted(async () => {
 }
 
 .sso-back {
-  color: #584635;
+  color: #1856ad;
 }
 
 .sso-back:hover {
-  background: #f5eee3;
+  background: #e6f2ff;
 }
 
 .sso-back svg {
@@ -277,15 +277,15 @@ onMounted(async () => {
 
 .sso-retry {
   color: #fff;
-  background: #a84729;
+  background: #2066c4;
 }
 
 .sso-retry:hover {
-  background: #8b341c;
+  background: #1856ad;
 }
 
 .sso-actions a:focus-visible {
-  outline: 2px solid #a84729;
+  outline: 2px solid #2874db;
   outline-offset: 3px;
 }
 

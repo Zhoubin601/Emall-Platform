@@ -1,9 +1,8 @@
 <script setup lang="ts">
+import { MessagesSquare, Star, Images, MessageSquareWarning } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, computed, onMounted } from 'vue'
-import { 
-  ChatDotRound, Delete, Picture, Star, Camera, 
-  Warning, Search, Refresh, Goods, Clock
-} from '@element-plus/icons-vue'
+import { Delete, Picture, Search, Refresh, Goods, Clock } from '@element-plus/icons-vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -122,62 +121,16 @@ onMounted(() => fetchComments())
 
 <template>
   <div class="comment-admin-container">
-    <!-- 1. 顶部 Mini Bento 评价分析看板 -->
-    <div class="comment-stats-grid">
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: starFilter === '' && !onlyWithPics }"
-        @click="handleStatCardClick('all')"
-      >
-        <div class="stat-icon-wrap blue"><el-icon><ChatDotRound /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">全平台累计评价</div>
-          <div class="stat-val">{{ commentStats.total }} <span class="unit">条</span></div>
-        </div>
-        <span class="stat-tag">全景</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: starFilter === 5 }"
-        @click="handleStatCardClick('5star')"
-      >
-        <div class="stat-icon-wrap amber"><el-icon><Star /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">五星满分好评</div>
-          <div class="stat-val">{{ commentStats.fiveStars }} <span class="unit">条</span></div>
-        </div>
-        <span class="stat-tag tag-green">满意度 {{ commentStats.satisfactionRate }}%</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: onlyWithPics }"
-        @click="handleStatCardClick('pics')"
-      >
-        <div class="stat-icon-wrap purple"><el-icon><Camera /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">带图晒单分享</div>
-          <div class="stat-val">{{ commentStats.withPics }} <span class="unit">条</span></div>
-        </div>
-        <span class="stat-tag tag-purple">图文并茂</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: starFilter === 2 }"
-        @click="handleStatCardClick('low')"
-      >
-        <div class="stat-icon-wrap red"><el-icon><Warning /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">差评关注 (≤2星)</div>
-          <div class="stat-val" :class="{ 'text-danger': commentStats.lowStars > 0 }">
-            {{ commentStats.lowStars }} <span class="unit">条</span>
-          </div>
-        </div>
-        <span class="stat-tag tag-red" v-if="commentStats.lowStars > 0">需复盘</span>
-        <span class="stat-tag tag-green" v-else>零差评</span>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="MessagesSquare" label="全部评价" :value="commentStats.total"
+        :active="starFilter === '' && !onlyWithPics" @click="handleStatCardClick('all')" />
+      <AdminStat :icon="Star" label="五星好评" :value="commentStats.fiveStars" tone="good"
+        :hint="commentStats.total ? '满意度 ' + commentStats.satisfactionRate + '%' : ''"
+        :active="starFilter === 5" @click="handleStatCardClick('5star')" />
+      <AdminStat :icon="Images" label="带图评价" :value="commentStats.withPics"
+        :active="onlyWithPics" @click="handleStatCardClick('pics')" />
+      <AdminStat :icon="MessageSquareWarning" label="差评（≤ 2 星）" :value="commentStats.lowStars" tone="danger"
+        :active="starFilter === 2" @click="handleStatCardClick('low')" />
     </div>
 
     <!-- 2. 主卡片与操作工具栏 -->
@@ -217,14 +170,14 @@ onMounted(() => fetchComments())
 
       <el-table :data="filteredComments" v-loading="loading" class="custom-admin-table" style="width: 100%">
         <!-- ID -->
-        <el-table-column prop="id" label="ID" width="75" align="center">
+        <el-table-column prop="id" label="ID" width="62" align="center">
           <template #default="{ row }">
             <span class="row-id">#{{ row.id }}</span>
           </template>
         </el-table-column>
 
         <!-- 评价买家 -->
-        <el-table-column label="评价买家" width="150">
+        <el-table-column label="评价买家" width="114">
           <template #default="{ row }">
             <div class="buyer-cell">
               <el-avatar :size="32" class="buyer-avatar">
@@ -236,7 +189,7 @@ onMounted(() => fetchComments())
         </el-table-column>
 
         <!-- 评价商品 -->
-        <el-table-column label="关联商品" min-width="200">
+        <el-table-column label="关联商品" min-width="122">
           <template #default="{ row }">
             <div class="product-cell-box">
               <span class="p-tag"><el-icon><Goods /></el-icon> 官方自营</span>
@@ -248,10 +201,10 @@ onMounted(() => fetchComments())
         </el-table-column>
 
         <!-- 星级评分 -->
-        <el-table-column label="体验评分" width="160" align="center">
+        <el-table-column label="评分" width="121" align="center">
           <template #default="{ row }">
             <div class="rate-cell">
-              <el-rate v-model="row.star" disabled text-color="#f59e0b" />
+              <el-rate v-model="row.star" size="small" disabled text-color="#f59e0b" />
               <span class="rate-desc" :class="'star-' + row.star">
                 {{ getStarDesc(row.star) }}
               </span>
@@ -260,7 +213,7 @@ onMounted(() => fetchComments())
         </el-table-column>
 
         <!-- 评价心得正文 -->
-        <el-table-column prop="content" label="买家真实心声" min-width="260">
+        <el-table-column prop="content" label="评价内容" min-width="145">
           <template #default="{ row }">
             <div class="content-bubble">
               "{{ row.content }}"
@@ -269,7 +222,7 @@ onMounted(() => fetchComments())
         </el-table-column>
 
         <!-- 买家晒图 -->
-        <el-table-column label="实物晒单" width="180">
+        <el-table-column label="实物晒单" width="103">
           <template #default="{ row }">
             <div class="pics-box" v-if="row.pics && row.pics.trim()">
               <el-image 
@@ -287,12 +240,12 @@ onMounted(() => fetchComments())
                 </template>
               </el-image>
             </div>
-            <span v-else class="no-pic-text">未配图纯文本</span>
+            <span v-else class="no-pic-text">无图片</span>
           </template>
         </el-table-column>
 
         <!-- 评价时间 -->
-        <el-table-column label="发表时间" width="170" align="center">
+        <el-table-column label="发表时间" width="122" align="center">
           <template #default="{ row }">
             <div class="time-cell">
               <el-icon><Clock /></el-icon> {{ row.createTime }}
@@ -301,7 +254,7 @@ onMounted(() => fetchComments())
         </el-table-column>
 
         <!-- 审核操作 -->
-        <el-table-column label="审核管理" width="130" fixed="right" align="center">
+        <el-table-column label="审核管理" width="115" fixed="right" align="center">
           <template #default="{ row }">
             <el-button 
               type="danger" 
@@ -321,108 +274,6 @@ onMounted(() => fetchComments())
 </template>
 
 <style scoped>
-.comment-admin-container {
-  min-height: 100%;
-}
-
-/* 1. Mini Bento 评价指标网格 */
-.comment-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.stat-bento-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
-
-.stat-bento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
-}
-
-.stat-bento-card.active {
-  border-color: #3b82f6;
-  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
-}
-
-.stat-icon-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  margin-right: 14px;
-  flex-shrink: 0;
-}
-
-.stat-icon-wrap.blue { background: #eff6ff; color: #2563eb; }
-.stat-icon-wrap.amber { background: #fef3c7; color: #d97706; }
-.stat-icon-wrap.purple { background: #faf5ff; color: #7c3aed; }
-.stat-icon-wrap.red { background: #fef2f2; color: #dc2626; }
-
-.stat-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.stat-val {
-  font-size: 22px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.1;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.stat-val .unit {
-  font-size: 12px;
-  font-weight: normal;
-  color: #94a3b8;
-  margin-left: 2px;
-}
-
-.stat-val.text-danger {
-  color: #ef4444;
-}
-
-.stat-tag {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.stat-tag.tag-green { background: #dcfce7; color: #15803d; }
-.stat-tag.tag-purple { background: #f3e8ff; color: #6b21a8; }
-.stat-tag.tag-red { background: #fee2e2; color: #b91c1c; }
-
-/* 2. 主表格卡片与工具栏 */
 .main-comment-card {
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -610,9 +461,4 @@ onMounted(() => fetchComments())
   font-weight: 500;
 }
 
-@media (max-width: 1200px) {
-  .comment-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 </style>

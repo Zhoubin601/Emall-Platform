@@ -25,6 +25,7 @@ onMounted(() => {
   height: 100vh;
   align-items: center;
   justify-content: center;
-  background-color: #fff;
+  background-color: #edf6ff;
+  --ragent-muted-text: #425e7e;
 }
 </style>

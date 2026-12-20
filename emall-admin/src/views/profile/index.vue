@@ -93,7 +93,7 @@ const handleSave = async () => {
             </div>
           </el-upload>
           <div class="user-role-tag">
-            <el-tag :type="adminStore.adminInfo.role === 2 ? 'danger' : 'warning'" effect="dark" round>
+            <el-tag type="primary" effect="light" round>
               {{ adminStore.adminInfo.role === 2 ? '超级管理员' : '普通管理员' }}
             </el-tag>
           </div>
@@ -158,8 +158,7 @@ const handleSave = async () => {
   width: 800px;
   border-radius: 24px;
   border: 1px solid rgba(186, 230, 253, 0.5);
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
+  background: white;
   padding: 20px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
 }
@@ -183,19 +182,19 @@ const handleSave = async () => {
   border-radius: 50%;
   overflow: hidden;
   cursor: pointer;
-  border: 4px solid #e0f2fe;
-  box-shadow: 0 10px 25px rgba(2, 132, 199, 0.15);
+  border: 4px solid #e0e7ff;
+  box-shadow: 0 10px 25px rgba(79, 70, 229, 0.15);
   transition: all 0.3s;
 }
 
 .avatar-wrapper:hover {
-  transform: scale(1.05);
-  border-color: #bae6fd;
+
+  border-color: #eef2ff;
 }
 
 .default-avatar-bg {
-  background: #bae6fd;
-  color: #0284c7;
+  background: #eef2ff;
+  color: #4f46e5;
   font-weight: bold;
   font-size: 40px;
 }
@@ -235,7 +234,7 @@ const handleSave = async () => {
 
 .section-title {
   color: #0f172a;
-  font-size: 20px;
+  font-size: 18px;
   margin-bottom: 25px;
   margin-top: 0;
 }
@@ -255,8 +254,8 @@ const handleSave = async () => {
 
 .custom-form :deep(.el-input__wrapper.is-focus) {
   background-color: #ffffff;
-  border-color: #0ea5e9;
-  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.1);
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
 }
 
 .action-row {
@@ -269,12 +268,12 @@ const handleSave = async () => {
   padding: 0 30px;
   height: 40px;
   font-weight: bold;
-  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
   border: none;
-  box-shadow: 0 8px 15px rgba(14, 165, 233, 0.2);
+  box-shadow: 0 8px 15px rgba(79, 70, 229, 0.2);
 }
 .save-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 20px rgba(14, 165, 233, 0.3);
+  box-shadow: 0 12px 20px rgba(79, 70, 229, 0.3);
 }
 </style>

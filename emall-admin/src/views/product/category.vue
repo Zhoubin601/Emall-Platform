@@ -1,9 +1,8 @@
 <script setup lang="ts">
+import { Layers, Folder, FolderTree, Network } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, onMounted, computed } from 'vue'
-import { 
-  Plus, Edit, Delete, Collection, Search, Refresh, 
-  FolderOpened, Document, Share, Connection
-} from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, Search, Refresh, FolderOpened, Document } from '@element-plus/icons-vue'
 import request from '../../utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -179,55 +178,14 @@ onMounted(() => fetchCategories())
 
 <template>
   <div class="category-container">
-    <!-- 1. 顶部类目资产 Mini Bento 指标卡 -->
-    <div class="category-stats-grid">
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: levelFilter === 'all' }"
-        @click="levelFilter = 'all'"
-      >
-        <div class="stat-icon-wrap blue"><el-icon><Collection /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">全站类目节点总数</div>
-          <div class="stat-val">{{ categoryStats.total }} <span class="unit">个</span></div>
-        </div>
-        <span class="stat-tag">全景树</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: levelFilter === 1 }"
-        @click="levelFilter = levelFilter === 1 ? 'all' : 1"
-      >
-        <div class="stat-icon-wrap indigo"><el-icon><FolderOpened /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">一级核心大类</div>
-          <div class="stat-val">{{ categoryStats.level1Count }} <span class="unit">大类</span></div>
-        </div>
-        <span class="stat-tag tag-indigo">频道导航</span>
-      </div>
-
-      <div 
-        class="stat-bento-card" 
-        :class="{ active: levelFilter === 2 }"
-        @click="levelFilter = levelFilter === 2 ? 'all' : 2"
-      >
-        <div class="stat-icon-wrap green"><el-icon><Share /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">二级垂直子类</div>
-          <div class="stat-val">{{ categoryStats.level2Count }} <span class="unit">子类</span></div>
-        </div>
-        <span class="stat-tag tag-green">精细运营</span>
-      </div>
-
-      <div class="stat-bento-card" @click="resetFilters">
-        <div class="stat-icon-wrap amber"><el-icon><Connection /></el-icon></div>
-        <div class="stat-meta">
-          <div class="stat-label">大类子级覆盖率</div>
-          <div class="stat-val">{{ categoryStats.coverageRate }} <span class="unit">%</span></div>
-        </div>
-        <span class="stat-tag tag-amber">层级完整</span>
-      </div>
+    <div class="admin-stats">
+      <AdminStat :icon="Layers" label="全部分类" :value="categoryStats.total"
+        :active="levelFilter === 'all'" @click="levelFilter = 'all'" />
+      <AdminStat :icon="Folder" label="一级分类" :value="categoryStats.level1Count"
+        :active="levelFilter === 1" @click="levelFilter = levelFilter === 1 ? 'all' : 1" />
+      <AdminStat :icon="FolderTree" label="二级分类" :value="categoryStats.level2Count"
+        :active="levelFilter === 2" @click="levelFilter = levelFilter === 2 ? 'all' : 2" />
+      <AdminStat :icon="Network" label="子类覆盖率" :value="categoryStats.level1Count ? categoryStats.coverageRate + '%' : '—'" @click="resetFilters" title="重置分类筛选" />
     </div>
 
     <!-- 2. 主表格与工具栏 -->
@@ -286,7 +244,7 @@ onMounted(() => fetchCategories())
         </el-table-column>
 
         <!-- 分类名称（含树形缩进结构） -->
-        <el-table-column prop="name" label="分类层级结构与名称" min-width="260">
+        <el-table-column prop="name" label="分类名称" min-width="260">
           <template #default="{ row }">
             <div class="cat-name-cell" :class="{ 'is-child': row.level === 2 }">
               <template v-if="row.level === 2">
@@ -316,7 +274,7 @@ onMounted(() => fetchCategories())
         </el-table-column>
 
         <!-- 所属大类 -->
-        <el-table-column label="上级归属大类" width="180" align="center">
+        <el-table-column label="上级分类" width="180" align="center">
           <template #default="{ row }">
             <span v-if="row.level === 2" class="parent-ref-pill">
               {{ getParentName(row.parentId) }}
@@ -407,104 +365,6 @@ onMounted(() => fetchCategories())
 </template>
 
 <style scoped>
-.category-container {
-  min-height: 100%;
-}
-
-/* 1. 顶部 Bento 指标卡 */
-.category-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.stat-bento-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
-
-.stat-bento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
-}
-
-.stat-bento-card.active {
-  border-color: #3b82f6;
-  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
-}
-
-.stat-icon-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  margin-right: 14px;
-  flex-shrink: 0;
-}
-
-.stat-icon-wrap.blue { background: #eff6ff; color: #2563eb; }
-.stat-icon-wrap.indigo { background: #eef2ff; color: #4f46e5; }
-.stat-icon-wrap.green { background: #ecfdf5; color: #059669; }
-.stat-icon-wrap.amber { background: #fffbeb; color: #d97706; }
-
-.stat-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.stat-val {
-  font-size: 22px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.1;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.stat-val .unit {
-  font-size: 12px;
-  font-weight: normal;
-  color: #94a3b8;
-  margin-left: 2px;
-}
-
-.stat-tag {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.stat-tag.tag-indigo { background: #e0e7ff; color: #4338ca; }
-.stat-tag.tag-green { background: #dcfce7; color: #15803d; }
-.stat-tag.tag-amber { background: #fef3c7; color: #b45309; }
-
-/* 2. 主表格与工具栏 */
 .main-category-card {
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -700,9 +560,4 @@ onMounted(() => fetchCategories())
   padding: 14px 24px;
 }
 
-@media (max-width: 1200px) {
-  .category-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 </style>

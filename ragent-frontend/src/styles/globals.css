@@ -3481,53 +3481,46 @@ textarea {
 }
 
 /* ===== Agent 聊天页（/chat Agent 引擎）专用，不与 RAG 前端共享 =====
-   视觉：实验台·亮色——暖纸白底、精密网格、橙色信号
+   视觉：实验台·亮色——淡蓝底、精密网格、蓝色强调
    全部 token 挂 .agent-app 域不进 :root；组件类一律 .agent-app 域内生效，与 .admin-layout 的 agent-* 类互不越界 */
 
 .agent-app {
-  /* 色板：暖中性纸 + 单一橙信号（Claude 橙）
-     中性一族统一走 40° 上下的极低饱和暖灰 橙只留给信号 两族不混 */
-  --agent-paper: #faf9f5;
-  --agent-paper-grid: #eeeae1;
-  --agent-surface: #fffefb;
-  --agent-sunk: #f4f1ea;
-  --agent-ink: #17181c;
-  --agent-muted: #6f6b64;
-  --agent-faint: #a09a90;
-  --agent-grid: #e8e4da;
-  --agent-grid-strong: #d7d2c6;
+  /* 淡蓝网格底，白色卡片，深蓝灰正文 */
+  --agent-paper: #edf6ff;
+  --agent-paper-grid: #deedfc;
+  --agent-surface: #ffffff;
+  --agent-sunk: #eff6ff;
+  --agent-ink: #172f50;
+  --agent-muted: #425e7e;
+  --agent-faint: #566e8a;
+  --agent-grid: #d8e7f8;
+  --agent-grid-strong: #b8d3f1;
 
-  /* 橙一族（Claude 橙）：配额制不动 橙只属两件事——唯一的主动作（发送）与正在发生的事 装饰与信息一律走中性
-     两档不是深浅装饰：#d97757 是 Claude 本色 但白字只有 3.1:1（低于 AA 4.5——Claude 自己那枚钮里是箭头图标不是文字）
-     凡要承载白字白勾 或当正文读的 一律走深一档 -ink（白字 5.1:1） */
-  --agent-orange: #d97757;
-  --agent-orange-ink: #b1512c;
-  --agent-orange-wash: #f6e0d3;
-  --agent-orange-mist: #fbeee7;
+  /* 蓝色用于交互与进度，警告和错误保留独立色相 */
+  --agent-signal: #2874db;
+  --agent-signal-ink: #1856ad;
+  --agent-signal-wash: #deedff;
+  --agent-selected: #d2e7ff;
+  --agent-highlight: #e6f2ff;
 
-  --agent-signal: var(--agent-orange);
-  --agent-signal-ink: var(--agent-orange-ink);
-  --agent-signal-wash: #fae7dc;
-
-  /* 与橙拉开色距：信号在 15° 琥珀与砖红贴近它就会糊成一族 三个状态得各自认得出 */
   --agent-caution: #9a7500;
   --agent-caution-wash: #f9efd0;
 
   --agent-error: #b02f42;
   --agent-error-wash: #f8e5e8;
 
-  /* 左栏卡片外观专属：只管圆角与投影 颜色跟主区同一族暖灰 */
-  --agent-rail-bg: #fbfaf7;
-  --agent-rail-line: #f0ece4;
-  --agent-rail-card: #fffefb;
-  --agent-rail-edge: #eae5db;
-  --agent-rail-ink: #17181c;
-  --agent-rail-text: #413e37;
-  --agent-rail-muted: #9a948a;
-  --agent-rail-faint: #a8a298;
+  /* 会话侧栏 */
+  --agent-rail-bg: #f2f8ff;
+  --agent-rail-line: var(--agent-grid);
+  --agent-rail-card: var(--agent-surface);
+  --agent-rail-edge: var(--agent-grid);
+  --agent-rail-ink: var(--agent-ink);
+  --agent-rail-text: #2e496a;
+  --agent-rail-muted: var(--agent-muted);
+  --agent-rail-faint: var(--agent-faint);
   --agent-rail-radius: 16px;
-  --agent-rail-shadow: 0 12px 26px rgba(64, 54, 38, 0.07);
-  --agent-rail-shadow-lg: 0 14px 30px rgba(64, 54, 38, 0.09);
+  --agent-rail-shadow: 0 12px 26px rgba(46, 104, 169, 0.07);
+  --agent-rail-shadow-lg: 0 14px 30px rgba(46, 104, 169, 0.09);
 
   /* IBM Plex 一族两角色 本机未装按栈回落 不做远程字体加载 */
   --agent-font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -3699,7 +3692,6 @@ textarea {
   color: var(--agent-ink);
 }
 
-/* 模型名是信息不是动作 下沉面 + 次级字 别占橙的配额 */
 .agent-app .agent-badge-model {
   font-family: var(--agent-font-mono);
   font-size: var(--agent-t-xs);
@@ -3752,9 +3744,6 @@ textarea {
   font-size: var(--agent-t-xs);
 }
 
-/* ── 左栏：快速开始 / 搜索 / 会话 / 账号 ─────
-   左栏与 RAG 侧栏同为卡片式（大圆角 + 柔和阴影 + 渐变快速开始卡）
-   卡片外观只属左栏，颜色与事件流同吃一族橙；不放品牌卡——顶栏字标就在正上方 不做第二次身份声明 */
 .agent-app .agent-rail {
   display: flex;
   flex-direction: column;
@@ -3794,7 +3783,7 @@ textarea {
 
 .agent-app .agent-new-btn:hover {
   border-color: var(--agent-grid-strong);
-  box-shadow: 0 16px 30px rgba(64, 54, 38, 0.13);
+  box-shadow: 0 16px 30px rgba(46, 104, 169, 0.13);
 }
 
 .agent-app .agent-new-icon {
@@ -3807,9 +3796,6 @@ textarea {
   border-radius: 10px;
   border: 1px solid var(--agent-rail-edge);
   background: var(--agent-sunk);
-  /* 左栏的主动作与主区的发送钮同一个职责 同吃"橙 = 主动作"这份配额：只染字符不染底
-     染底会跟隔壁列表里的橙洗底（当前会话 / 批量选中）串味
-     走深档：本色橙落在沉底上只有 2.8:1 过不了图形那条 3:1 */
   color: var(--agent-signal-ink);
 }
 
@@ -3917,11 +3903,11 @@ textarea {
   height: 38px;
   border: 1px solid var(--agent-rail-edge);
   border-radius: 12px;
-  background: #f7f4ee;
+  background: var(--agent-sunk);
   padding: 0 46px 0 34px;
   font-family: var(--agent-font-sans);
   font-size: var(--agent-t-sm);
-  color: #2a2822;
+  color: var(--agent-ink);
   outline: none;
   transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
 }
@@ -3930,9 +3916,8 @@ textarea {
   color: var(--agent-rail-faint);
 }
 
-/* 焦点属"此刻在哪" 是橙的合法用途 统一走 token 不硬编码 */
 .agent-app .agent-search-input:focus {
-  border-color: var(--agent-orange);
+  border-color: var(--agent-signal);
   background: #fff;
   box-shadow: 0 0 0 3px var(--agent-signal-wash);
 }
@@ -3944,7 +3929,7 @@ textarea {
   transform: translateY(-50%);
   font-family: var(--agent-font-mono);
   font-size: 0.62rem;
-  color: #c5bfb3;
+  color: var(--agent-faint);
   pointer-events: none;
 }
 
@@ -3976,7 +3961,7 @@ textarea {
   bottom: 0;
   height: 20px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(251, 250, 247, 0), var(--agent-rail-bg));
+  background: linear-gradient(to bottom, rgba(242, 248, 255, 0), var(--agent-rail-bg));
 }
 
 /* 会话小节头：今天/昨天/7 天内/更早 时间只在这一层编码 */
@@ -3990,7 +3975,6 @@ textarea {
   padding-top: var(--agent-s1);
 }
 
-/* 会话项：纯标题单行索引行 激活橙洗底 */
 .agent-app .agent-session-item {
   position: relative;
   display: flex;
@@ -4003,15 +3987,15 @@ textarea {
 }
 
 .agent-app .agent-session-item:hover {
-  background: #f3f0e9;
+  background: var(--agent-highlight);
 }
 
 .agent-app .agent-session-item[data-active="true"] {
-  background: var(--agent-orange-wash);
+  background: var(--agent-selected);
 }
 
 .agent-app .agent-session-item[data-picked="true"] {
-  background: var(--agent-orange-mist);
+  background: var(--agent-highlight);
 }
 
 .agent-app .agent-session-btn {
@@ -4037,7 +4021,7 @@ textarea {
 }
 
 .agent-app .agent-session-item[data-active="true"] .agent-session-title {
-  color: var(--agent-orange-ink);
+  color: var(--agent-signal-ink);
   font-weight: 500;
 }
 
@@ -4048,17 +4032,16 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #d2ccc0;
+  border: 1.5px solid #7994b5;
   border-radius: 5px;
   background: #fff;
   color: #fff;
   transition: background 0.12s, border-color 0.12s;
 }
 
-/* 勾里是白的 走深一档：本色橙配白勾只有 3.1:1 一枚 16px 的细勾撑不住 */
 .agent-app .agent-checkbox[data-on="true"] {
-  background: var(--agent-orange-ink);
-  border-color: var(--agent-orange-ink);
+  background: var(--agent-signal-ink);
+  border-color: var(--agent-signal-ink);
 }
 
 /* 行尾「…」：hover / 菜单展开 / 激活行 三种情形才现身
@@ -4076,7 +4059,7 @@ textarea {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #75706a;
+  color: var(--agent-muted);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s, background 0.12s;
@@ -4103,11 +4086,11 @@ textarea {
 }
 
 .agent-app .agent-item-btn:hover {
-  background: rgba(64, 54, 38, 0.08);
+  background: rgba(46, 104, 169, 0.08);
 }
 
 .agent-app .agent-session-item[data-active="true"] .agent-item-btn {
-  color: var(--agent-orange-ink);
+  color: var(--agent-signal-ink);
 }
 
 .agent-app .agent-rename-input {
@@ -4115,7 +4098,7 @@ textarea {
   min-width: 0;
   height: 32px;
   margin: 0 var(--agent-s2);
-  border: 1px solid var(--agent-orange);
+  border: 1px solid var(--agent-signal);
   border-radius: 10px;
   background: #fff;
   padding: 0 10px;
@@ -4163,8 +4146,8 @@ textarea {
 }
 
 .agent-app .agent-select-del:disabled {
-  background: #f2efe8;
-  color: #c5bfb3;
+  background: var(--agent-sunk);
+  color: var(--agent-faint);
   cursor: default;
 }
 
@@ -4202,7 +4185,7 @@ textarea {
 
 .agent-app .agent-account:hover,
 .agent-app .agent-account[data-state="open"] {
-  background: #f3f0e9;
+  background: var(--agent-highlight);
 }
 
 .agent-app .agent-avatar {
@@ -4335,7 +4318,6 @@ textarea {
   position: relative;
 }
 
-/* 贯穿的时间轴：淡橙竖线 事件节点焊在轴上 */
 .agent-app .agent-row-rail::before {
   content: "";
   position: absolute;
@@ -4458,7 +4440,7 @@ textarea {
 }
 
 .agent-app .agent-row[data-channel="reasoning"] .agent-md {
-  color: #4b473f;
+  color: var(--agent-rail-text);
 }
 
 .agent-app .agent-row[data-channel="tool"] .agent-node,
@@ -4481,7 +4463,6 @@ textarea {
   color: var(--agent-error);
 }
 
-/* 答复节点是全流唯一的橙节点：一屏里最该被看见的东西 通道名让位给墨色 */
 .agent-app .agent-row[data-channel="answer"] .agent-node {
   color: var(--agent-signal);
 }
@@ -4565,8 +4546,6 @@ textarea {
   overflow-x: auto;
 }
 
-/* 写操作确认卡：唯一会拦住流程要人点头的东西 给它描边而非下沉底
-   底色走橙雾而不是灰：这一行在等人 属"正在发生的事" 与运行中同一族 */
 .agent-app .agent-row[data-channel="confirm"] .agent-node,
 .agent-app .agent-row[data-channel="confirm"] .agent-channel {
   color: var(--agent-signal-ink);
@@ -4575,7 +4554,7 @@ textarea {
 .agent-app .agent-confirm {
   border: 1px solid var(--agent-signal);
   border-radius: var(--agent-radius);
-  background: var(--agent-orange-mist);
+  background: var(--agent-highlight);
   margin-top: 2px;
   padding: var(--agent-s3);
 }
@@ -4694,7 +4673,6 @@ textarea {
   transition: filter 0.12s, background 0.12s, border-color 0.12s;
 }
 
-/* 「确认执行」是这一屏唯一的主动作 走深档橙配白字（本色橙白字只有 3.1:1） */
 .agent-app .agent-confirm-btn[data-primary="true"] {
   border-color: var(--agent-signal-ink);
   background: var(--agent-signal-ink);
@@ -4793,10 +4771,6 @@ textarea {
   margin: 0;
 }
 
-/* 预演卡：结构就是真卡本体 只摘掉交互
-   不压亮度——半透明在页面上唯一的读法是"禁用/没加载出来" 身份交给卡头「示例」胶囊和下面的图注带
-   信号色也不就地转中性：演示卡说的就是"你的话会被这样打出来" 真卡里橙的东西（答复节点 时间轴 展开箭头）
-   在这儿灰着 演示讲的就不是同一件事了 身份由「示例」胶囊单独担着 不需要再抽一遍色 */
 .agent-app .agent-empty-demo {
   pointer-events: none;
   user-select: none;
@@ -4843,7 +4817,6 @@ textarea {
   color: var(--agent-muted);
 }
 
-/* 同形同色到底：卡里那枚答复节点是橙的 讲它的这一格字符就不能是灰的 另外三格照旧跟着各自的节点走中性 */
 .agent-app .agent-empty-step-glyph[data-answer="true"] {
   color: var(--agent-signal);
 }
@@ -4913,15 +4886,13 @@ textarea {
   white-space: nowrap;
 }
 
-/* hover 反着来：从沉底浮到卡面 边转橙——"指针正压在它上面"与 focus 圈同属"正在发生的事" 走配额里第二件事
-   这一圈只在指针底下存在 不给待机屏添静态的橙 */
 .agent-app .agent-empty-chip:hover {
   background: var(--agent-surface);
-  border-color: var(--agent-orange);
+  border-color: var(--agent-signal);
 }
 
 .agent-app .agent-empty-chip:hover::before {
-  color: var(--agent-orange);
+  color: var(--agent-signal);
 }
 
 /* 后台一条没配 或接口没取到：这一行照常在 换成一句交代 */
@@ -4939,9 +4910,6 @@ textarea {
   margin: 0;
 }
 
-/* 管理员那一节旁注 走句内链接不走钮形：它说的是"去哪儿配" 不是这一屏该做的事
-   与句子同色 不占强调色配额；下划线是它唯一的可点信号 所以走 faint 不走发丝——再淡就只剩装饰了
-   hover 才转墨 + 橙线（与问句芯片 hover 同属"指针底下"那份） */
 .agent-app .agent-empty-blank-link {
   color: inherit;
   text-decoration: underline;
@@ -4952,7 +4920,7 @@ textarea {
 
 .agent-app .agent-empty-blank-link:hover {
   color: var(--agent-ink);
-  text-decoration-color: var(--agent-orange);
+  text-decoration-color: var(--agent-signal);
 }
 
 /* 只剩「重试」在用：它作用在本行本身 是这一屏能做的真动作 钮形留着 */
@@ -5060,9 +5028,6 @@ textarea {
   color: var(--agent-faint);
 }
 
-/* 箭头圆钮：动作画出来就不用写出来 「发送」两个字退给 aria-label 与 hover 提示
-   用图标才配本色橙——白箭头在 #d97757 上 3.12:1 过 WCAG 图形那条 3:1（文字要 4.5 所以写字的钮只能走深档 signal-ink）
-   方框换圆：36 见方的圆点在 16 圆角的框里才落得住 直角小方块贴在软角框上像补丁 */
 .agent-app .agent-composer-btn {
   width: 36px;
   height: 36px;
@@ -5082,8 +5047,6 @@ textarea {
   filter: brightness(1.06);
 }
 
-/* 发送钮是全页唯一的橙实心块「橙 = 可提交」 空输入时退成描边 */
-/* 不留灰实心块：一枚灰块摆在空框里读成"这儿坏了" 而橙一亮就是"现在能发了" */
 .agent-app .agent-composer-btn:disabled {
   background: transparent;
   border-color: var(--agent-grid-strong);

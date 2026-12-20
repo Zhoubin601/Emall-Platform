@@ -1,20 +1,10 @@
 <script setup lang="ts">
+import { Inbox, Clock3, CircleCheck, ChartPie } from 'lucide-vue-next'
+import AdminStat from '../../components/AdminStat.vue'
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import request from '../../utils/request'
 import { ElMessage } from 'element-plus'
-import { 
-  Promotion, 
-  Service, 
-  EditPen, 
-  ChatLineRound, 
-  Search, 
-  Refresh, 
-  Check, 
-  Clock, 
-  DocumentChecked, 
-  Tickets,
-  ChatDotRound
-} from '@element-plus/icons-vue'
+import { Promotion, Service, EditPen, ChatLineRound, Search, Refresh, ChatDotRound } from '@element-plus/icons-vue'
 import { useAdminStore } from '../../stores/admin'
 
 const adminStore = useAdminStore()
@@ -137,7 +127,7 @@ const totalTicketsCount = computed(() => ticketList.value.length)
 const pendingTicketsCount = computed(() => ticketList.value.filter((t: any) => t.status === 0).length)
 const resolvedTicketsCount = computed(() => ticketList.value.filter((t: any) => t.status === 1).length)
 const completionRate = computed(() => {
-  if (totalTicketsCount.value === 0) return '100%'
+  if (totalTicketsCount.value === 0) return '—'
   return Math.round((resolvedTicketsCount.value / totalTicketsCount.value) * 100) + '%'
 })
 
@@ -214,7 +204,7 @@ onUnmounted(() => {
           <template #label>
             <div class="tab-label">
               <el-icon><Service /></el-icon>
-              <span>在线会话客服工作台</span>
+              <span>在线会话</span>
               <span class="active-badge" v-if="userList.length > 0">{{ userList.length }}</span>
             </div>
           </template>
@@ -350,67 +340,39 @@ onUnmounted(() => {
             <!-- 空状态 -->
             <div class="chat-main empty-chat" v-else>
               <div class="empty-chat-card">
-                <el-icon size="64" color="#0284c7"><Service /></el-icon>
-                <h3>客服接待就绪</h3>
-                <p>请点击左侧买家列表中的任意会话，开启一对一实时服务</p>
+                <el-icon size="64" color="#4f46e5"><Service /></el-icon>
+                <h3>选择会话</h3>
+                <p>从左侧列表选择买家，查看消息并回复。</p>
               </div>
             </div>
           </div>
         </el-tab-pane>
 
-        <!-- Tab 2: 意见反馈工单中心 -->
+        <!-- Tab 2: 反馈工单 -->
         <el-tab-pane name="ticket">
           <template #label>
             <div class="tab-label">
               <el-icon><ChatLineRound /></el-icon>
-              <span>意见反馈工单中心</span>
+              <span>反馈工单</span>
               <span class="pending-badge" v-if="pendingTicketsCount > 0">{{ pendingTicketsCount }} 待办</span>
             </div>
           </template>
           
           <div class="ticket-tab-container">
-            <!-- 4 Mini Bento 统计指标卡 -->
-            <div class="ticket-bento-grid">
-              <div class="bento-metric-card metric-all">
-                <div class="metric-icon-box"><el-icon><Tickets /></el-icon></div>
-                <div class="metric-info">
-                  <div class="metric-num">{{ totalTicketsCount }}</div>
-                  <div class="metric-label">反馈工单总量</div>
-                </div>
-              </div>
-
-              <div class="bento-metric-card metric-pending">
-                <div class="metric-icon-box"><el-icon><Clock /></el-icon></div>
-                <div class="metric-info">
-                  <div class="metric-num">{{ pendingTicketsCount }}</div>
-                  <div class="metric-label">待回复待处理</div>
-                </div>
-              </div>
-
-              <div class="bento-metric-card metric-resolved">
-                <div class="metric-icon-box"><el-icon><DocumentChecked /></el-icon></div>
-                <div class="metric-info">
-                  <div class="metric-num">{{ resolvedTicketsCount }}</div>
-                  <div class="metric-label">已闭环解决</div>
-                </div>
-              </div>
-
-              <div class="bento-metric-card metric-rate">
-                <div class="metric-icon-box"><el-icon><Check /></el-icon></div>
-                <div class="metric-info">
-                  <div class="metric-num">{{ completionRate }}</div>
-                  <div class="metric-label">工单闭环率</div>
-                </div>
-              </div>
+            <div class="admin-stats">
+              <AdminStat :icon="Inbox" label="全部工单" :value="totalTicketsCount" />
+              <AdminStat :icon="Clock3" label="待处理" :value="pendingTicketsCount" tone="warning" />
+              <AdminStat :icon="CircleCheck" label="已解决" :value="resolvedTicketsCount" tone="good" />
+              <AdminStat :icon="ChartPie" label="解决率" :value="completionRate" />
             </div>
 
             <!-- 工单过滤工具栏 -->
             <div class="ticket-filter-toolbar">
               <div class="filter-left">
                 <el-radio-group v-model="ticketStatusFilter" size="default">
-                  <el-radio-button label="all">全部工单 ({{ totalTicketsCount }})</el-radio-button>
-                  <el-radio-button label="pending">待处理 ({{ pendingTicketsCount }})</el-radio-button>
-                  <el-radio-button label="resolved">已解决 ({{ resolvedTicketsCount }})</el-radio-button>
+                  <el-radio-button value="all">全部工单 ({{ totalTicketsCount }})</el-radio-button>
+                  <el-radio-button value="pending">待处理 ({{ pendingTicketsCount }})</el-radio-button>
+                  <el-radio-button value="resolved">已解决 ({{ resolvedTicketsCount }})</el-radio-button>
                 </el-radio-group>
 
                 <el-input 
@@ -431,19 +393,19 @@ onUnmounted(() => {
             <!-- 工单表格 -->
             <div class="ticket-table-card" v-loading="ticketLoading">
               <el-table :data="filteredTickets" style="width: 100%" class="custom-admin-table" stripe>
-                <el-table-column prop="id" label="工单ID" width="100" align="center">
+                <el-table-column prop="id" label="工单ID" width="80" align="center">
                   <template #default="{ row }">
                     <span class="ticket-id-tag">#{{ row.id }}</span>
                   </template>
                 </el-table-column>
                 
-                <el-table-column prop="userId" label="买家账号" width="120" align="center">
+                <el-table-column prop="userId" label="买家账号" width="90" align="center">
                   <template #default="{ row }">
                     <span class="user-id-pill">买家 #{{ row.userId }}</span>
                   </template>
                 </el-table-column>
 
-                <el-table-column label="反馈类别" width="130" align="center">
+                <el-table-column label="反馈类别" width="108" align="center">
                   <template #default="{ row }">
                     <el-tag 
                       :type="row.type === '报错反馈' ? 'danger' : (row.type === '售后咨询' ? 'warning' : 'primary')" 
@@ -455,7 +417,7 @@ onUnmounted(() => {
                   </template>
                 </el-table-column>
 
-                <el-table-column prop="content" label="反馈详情与诉求" min-width="280">
+                <el-table-column prop="content" label="反馈详情与诉求" min-width="206">
                   <template #default="{ row }">
                     <div class="ticket-content-cell">
                       <div class="feedback-text">{{ row.content }}</div>
@@ -467,13 +429,13 @@ onUnmounted(() => {
                   </template>
                 </el-table-column>
 
-                <el-table-column prop="createTime" label="提交时间" width="170" align="center">
+                <el-table-column prop="createTime" label="提交时间" width="142" align="center">
                   <template #default="{ row }">
                     <span class="time-col">{{ row.createTime || '-' }}</span>
                   </template>
                 </el-table-column>
 
-                <el-table-column label="处理状态" width="120" align="center">
+                <el-table-column label="处理状态" width="100" align="center">
                   <template #default="{ row }">
                     <span v-if="row.status === 1" class="status-capsule resolved">
                       <span class="dot"></span> 已答复
@@ -484,7 +446,7 @@ onUnmounted(() => {
                   </template>
                 </el-table-column>
 
-                <el-table-column label="操作" width="140" align="center" fixed="right">
+                <el-table-column label="操作" width="138" align="center" fixed="right">
                   <template #default="{ row }">
                     <el-button 
                       :type="row.status === 1 ? 'info' : 'primary'" 
@@ -602,7 +564,7 @@ onUnmounted(() => {
 }
 
 :deep(.custom-tabs .el-tabs__item.is-active) { 
-  color: #0284c7; 
+  color: #4f46e5;
   font-weight: 700; 
 }
 
@@ -613,8 +575,8 @@ onUnmounted(() => {
 }
 
 .active-badge {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #eef2ff;
+  color: #4f46e5;
   font-size: 11px;
   padding: 1px 7px;
   border-radius: 10px;
@@ -671,8 +633,8 @@ onUnmounted(() => {
 }
 
 .user-item.active { 
-  background: #e0f2fe; 
-  border-left: 4px solid #0284c7; 
+  background: #eef2ff;
+  border-left: 4px solid #4f46e5;
 }
 
 .avatar-box {
@@ -681,12 +643,12 @@ onUnmounted(() => {
 }
 
 .buyer-avatar {
-  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   border: 2px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.2);
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.2);
 }
 
 .online-dot {
@@ -732,7 +694,7 @@ onUnmounted(() => {
 }
 
 .u-msg.is-new { 
-  color: #0284c7; 
+  color: #4f46e5;
   font-weight: 600; 
 }
 
@@ -826,14 +788,14 @@ onUnmounted(() => {
 }
 
 .buyer-avatar-bubble {
-  background: #0ea5e9;
+  background: #6366f1;
   color: #ffffff;
   font-size: 12px;
   flex-shrink: 0;
 }
 
 .cs-avatar-bubble {
-  background: #0284c7;
+  background: #4f46e5;
   color: #ffffff;
   font-size: 12px;
   flex-shrink: 0;
@@ -879,7 +841,7 @@ onUnmounted(() => {
 }
 
 .glass-b-right { 
-  background: linear-gradient(135deg, #0284c7, #0369a1); 
+  background: linear-gradient(135deg, #4f46e5, #4338ca);
   color: #ffffff; 
   border-top-right-radius: 2px; 
 }
@@ -911,9 +873,9 @@ onUnmounted(() => {
 
 .reply-chip {
   font-size: 12px;
-  color: #0369a1;
+  color: #4338ca;
   background: #ffffff;
-  border: 1px solid #bae6fd;
+  border: 1px solid #c7d2fe;
   padding: 4px 10px;
   border-radius: 12px;
   cursor: pointer;
@@ -922,9 +884,9 @@ onUnmounted(() => {
 }
 
 .reply-chip:hover {
-  background: #0284c7;
+  background: #4f46e5;
   color: #ffffff;
-  border-color: #0284c7;
+  border-color: #4f46e5;
 }
 
 .chat-editor { 
@@ -977,7 +939,7 @@ onUnmounted(() => {
   font-size: 14px;
 }
 
-/* ================= 意见反馈工单中心 ================= */
+/* ================= 反馈工单 ================= */
 .ticket-tab-container {
   padding: 24px;
   height: calc(100vh - 150px);
@@ -985,65 +947,7 @@ onUnmounted(() => {
   background: #f8fafc;
 }
 
-/* 4 Mini Bento 统计卡 */
-.ticket-bento-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
 
-.bento-metric-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.bento-metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
-}
-
-.metric-icon-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-}
-
-.metric-all .metric-icon-box { background: #e0f2fe; color: #0284c7; }
-.metric-pending .metric-icon-box { background: #fee2e2; color: #ef4444; }
-.metric-resolved .metric-icon-box { background: #dcfce7; color: #16a34a; }
-.metric-rate .metric-icon-box { background: #fef3c7; color: #d97706; }
-
-.metric-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.metric-num {
-  font-size: 24px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.2;
-}
-
-.metric-label {
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 2px;
-}
-
-/* 过滤工具栏 */
 .ticket-filter-toolbar {
   background: #ffffff;
   padding: 14px 20px;
@@ -1075,7 +979,7 @@ onUnmounted(() => {
 
 .ticket-id-tag {
   font-weight: 700;
-  color: #0284c7;
+  color: #4f46e5;
   font-family: monospace;
 }
 

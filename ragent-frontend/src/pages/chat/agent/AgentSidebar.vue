@@ -6,13 +6,11 @@ defineOptions({
 import { computed, shallowRef } from 'vue'
 import { refSetter, mountEffect, watchEffectWithCleanup } from '@/composables/component'
 import {
-  BookOpen,
   Check,
   LogOut,
   MessageSquare,
   MoreHorizontal,
   Pencil,
-  PlayCircle,
   Plus,
   Search,
   Settings,
@@ -443,18 +441,6 @@ function openAdmin() {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top" :sideOffset="8" className="agent-sidebar-dropdown-menu-content-2">
-          <DropdownMenuItem :asChild="true" className="agent-sidebar-dropdown-menu-item">
-            <a href="https://nageoffer.com/ragent" target="_blank" rel="noreferrer">
-              <BookOpen class="agent-sidebar-pencil" />
-              官方文档
-            </a>
-          </DropdownMenuItem>
-          <DropdownMenuItem :asChild="true" className="agent-sidebar-dropdown-menu-item">
-            <a href="https://space.bilibili.com/352177376" target="_blank" rel="noreferrer">
-              <PlayCircle class="agent-sidebar-pencil" />
-              哔哩哔哩
-            </a>
-          </DropdownMenuItem>
           <DropdownMenuItem
             className="agent-sidebar-dropdown-menu-item-2"
             @click="() => _store2.logout()"
@@ -570,7 +556,7 @@ function openAdmin() {
 
 :where(.agent-sidebar-alert-dialog-cancel):is(.agent-sidebar-alert-dialog-cancel):focus-visible {
   --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(217 119 87 / var(--tw-ring-opacity, 1));
+  --tw-ring-color: rgb(40 116 219 / var(--tw-ring-opacity, 1));
 }
 
 :where(.agent-sidebar-alert-dialog-action):is(.agent-sidebar-alert-dialog-action) {

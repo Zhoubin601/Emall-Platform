@@ -6,6 +6,20 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // 预构建按需引入的样式，避免首次打开懒加载管理页时 Vite 重新优化并刷新页面。
+  optimizeDeps: {
+    include: [
+      'element-plus/es',
+      ...[
+        'avatar', 'base', 'button', 'card', 'checkbox', 'col', 'collapse-transition',
+        'config-provider', 'date-picker', 'descriptions', 'descriptions-item', 'dialog',
+        'drawer', 'dropdown', 'dropdown-item', 'dropdown-menu', 'form', 'form-item',
+        'icon', 'image', 'input', 'input-number', 'loading', 'option', 'pagination',
+        'radio', 'radio-button', 'radio-group', 'rate', 'row', 'select', 'switch',
+        'tab-pane', 'table', 'table-column', 'tabs', 'tag', 'upload',
+      ].map(name => `element-plus/es/components/${name}/style/css`),
+    ],
+  },
   plugins: [
     vue(),
     Components({
