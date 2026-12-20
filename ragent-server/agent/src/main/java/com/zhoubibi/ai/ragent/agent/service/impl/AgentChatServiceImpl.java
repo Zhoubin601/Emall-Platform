@@ -22,6 +22,7 @@ import cn.hutool.core.util.StrUtil;
 import com.zhoubibi.ai.ragent.agent.config.ConditionalOnAgentEngine;
 import com.zhoubibi.ai.ragent.agent.config.ReActAgentProvider;
 import com.zhoubibi.ai.ragent.agent.config.ReActAgentProvider.ActiveAgent;
+import com.zhoubibi.ai.ragent.agent.dto.AgentConfirmCall;
 import com.zhoubibi.ai.ragent.agent.dto.AgentConfirmSettlement;
 import com.zhoubibi.ai.ragent.agent.dto.AgentMetaPayload;
 import com.zhoubibi.ai.ragent.agent.enums.AgentSSEEventType;
@@ -181,6 +182,7 @@ public class AgentChatServiceImpl implements AgentChatService {
                 .title(settlement.title())
                 .replyToMessageId(settlement.replyToMessageId())
                 .confirmMessageId(messageId)
+                .confirmedCalls(approved ? settlement.calls() : List.of())
                 .confirmApproved(approved)
                 .releaseGate(releaseGate)
                 .build());
@@ -296,6 +298,7 @@ public class AgentChatServiceImpl implements AgentChatService {
         return AgentStreamEventBridge.builder()
                 .runHandle(runHandle)
                 .conversationService(conversationService)
+                .mallInvocation(emallMcpCredentials.invocation(UserContext.getMallUserId()))
                 .catalog(activeAgent.catalog())
                 .conversationId(scope.conversationId())
                 .userId(scope.userId())
@@ -329,6 +332,10 @@ public class AgentChatServiceImpl implements AgentChatService {
                 .put(AgentToolExecutionFacts.RUNTIME_CONTEXT_KEY, facts)
                 .build();
         emallMcpCredentials.bind(runtimeContext, UserContext.getMallUserId());
+        if (scope.confirmApproved() && scope.confirmedCalls() != null) {
+            runtimeContext.put(EmallMcpCredentials.Approval.class,
+                    new EmallMcpCredentials.Approval(scope.confirmMessageId(), scope.confirmedCalls()));
+        }
         runtimeContext.put(AgentTraceContextKeys.TASK_ID, scope.taskId());
         runtimeContext.put(AgentTraceContextKeys.REPLY_TO_MESSAGE_ID, scope.replyToMessageId());
         runtimeContext.put(AgentTraceContextKeys.CONFIRM_MESSAGE_ID, scope.confirmMessageId());
@@ -341,7 +348,7 @@ public class AgentChatServiceImpl implements AgentChatService {
     @Builder
     private record RunScope(SseEmitter emitter, String userId, String conversationId,
                             String taskId, String title, String replyToMessageId, String confirmMessageId,
-                            boolean confirmApproved, Runnable releaseGate) {
+                            boolean confirmApproved, List<AgentConfirmCall> confirmedCalls, Runnable releaseGate) {
     }
 
     /**

@@ -165,7 +165,9 @@ const AgentSampleQuestions = defineComponent(
       if (state.value.status === 'loading') {
         return null
       }
-      const questions = state.value.status === 'ready' ? state.value.items : []
+      const configured = state.value.status === 'ready' ? state.value.items : []
+      const questions = isAdmin.value ? configured
+        : [...new Set(['帮我买商品', '取消待付款订单', ...configured])].slice(0, SAMPLE_LIMIT)
       const isBlank = questions.length === 0
       return createVNode(
         'section',

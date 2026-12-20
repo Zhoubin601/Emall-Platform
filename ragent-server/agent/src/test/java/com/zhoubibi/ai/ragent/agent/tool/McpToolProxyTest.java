@@ -20,7 +20,9 @@ package com.zhoubibi.ai.ragent.agent.tool;
 import cn.hutool.jwt.JWT;
 import cn.hutool.jwt.JWTValidator;
 import cn.hutool.jwt.signers.JWTSignerUtil;
+import com.zhoubibi.ai.ragent.agent.dto.AgentConfirmCall;
 import com.zhoubibi.ai.ragent.agent.skill.AgentSkillMaskingMiddleware;
+import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 import com.zhoubibi.ai.ragent.agent.tool.AgentMcpClients.RemoteTool;
 import com.zhoubibi.ai.ragent.agent.tool.AgentToolCatalog.McpToolBinding;
 import io.agentscope.core.agent.RuntimeContext;
@@ -97,6 +99,7 @@ class McpToolProxyTest {
         String mallToolId = "emall_query_order";
         String secret = "test-key-for-emall-mcp-signatures-only";
         Tool definition = Tool.builder().name(mallToolId).description("商城订单")
+                .annotations(new ToolAnnotations(null, true, false, true, false, null))
                 .inputSchema(new JsonSchema("object", Map.of(), List.of(), null, null, null))
                 .build();
         McpToolProxy mallTool = new McpToolProxy(McpToolBinding.of(mallToolId, "商城订单", null, false,
@@ -144,6 +147,36 @@ class McpToolProxyTest {
         RuntimeContext context = RuntimeContext.builder().build();
         assertThat(Objects.requireNonNull(tool.callAsync(param(context)).block()).getState()).isEqualTo(ToolResultState.ERROR);
         assertThat(Objects.requireNonNull(tool.callAsync(param(context)).block()).getState()).isEqualTo(ToolResultState.INTERRUPTED);
+    }
+
+    @Test
+    void mallWriteRequiresTheApprovedAccountCallAndUnchangedArguments() {
+        String name = "emall_request_refund";
+        var definition = Tool.builder().name(name).description("商城退款")
+                .annotations(new ToolAnnotations(null, false, false, false, false, null))
+                .inputSchema(new JsonSchema("object", Map.of(), List.of(), null, null, null)).build();
+        var proxy = new McpToolProxy(McpToolBinding.of(name, "商城退款", null, false, new RemoteTool(definition, client)));
+        var credentials = new EmallMcpCredentials("test-key-for-emall-mcp-signatures-only");
+        var context = RuntimeContext.builder().build();
+        credentials.bind(context, 42L);
+        var call = AgentConfirmCall.builder().name(name).toolCallId("call-1").build();
+        Map<String, Object> args = Map.of("orderSn", "S123");
+        var invocation = credentials.invocation(42L);
+        invocation.prepare(call, args);
+        var approval = new EmallMcpCredentials.Approval("message-1", List.of(call));
+        var param = ToolCallParam.builder().runtimeContext(context).input(args)
+                .toolUseBlock(ToolUseBlock.builder().id("call-1").name(name).input(args).build()).build();
+        assertThat(proxy.callAsync(param).block().getState()).isEqualTo(ToolResultState.ERROR);
+        verify(client, never()).callTool(eq(name), anyMap(), anyMap());
+        assertThat(credentials.invocation(99L).approved(approval, name, "call-1", args)).isFalse();
+        assertThat(invocation.approved(approval, name, "call-2", args)).isFalse();
+        assertThat(invocation.approved(approval, name, "call-1", Map.of("orderSn", "S124"))).isFalse();
+        context.put(EmallMcpCredentials.Approval.class, approval);
+        when(client.callTool(eq(name), eq(args), anyMap())).thenReturn(Mono.just(CallToolResult.builder()
+                .content(List.of(new TextContent("已提交"))).isError(false).build()));
+        assertThat(proxy.callAsync(param).block().getState()).isEqualTo(ToolResultState.SUCCESS);
+        call.setBlockedReason("核验失败");
+        assertThat(invocation.approved(approval, name, "call-1", args)).isFalse();
     }
 
     private ToolCallParam param(RuntimeContext context) {

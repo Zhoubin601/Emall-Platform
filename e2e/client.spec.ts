@@ -137,6 +137,7 @@ test('反馈和支付表单不使用已弃用的单选框 API', async ({ page })
         json: [{ id: 3, receiverName: '测试买家', receiverPhone: '13800000000', province: '辽宁省', city: '沈阳市', region: '浑南区', detailAddress: '测试地址', isDefault: 1 }]
       })
     } else if (path === '/api/order/create') {
+      expect(route.request().postDataJSON()).toMatchObject({ addressId: 3 })
       await route.fulfill({ json: { orderId: 1001, totalAmount: 109 } })
     } else {
       await route.fulfill({ json: [] })
@@ -154,4 +155,26 @@ test('反馈和支付表单不使用已弃用的单选框 API', async ({ page })
   await expect(page.getByRole('radio', { name: '支付宝支付' })).toBeVisible()
 
   expect(radioWarnings).toEqual([])
+})
+
+test('付款链接定位本人待付款订单，打开页面不自动付款', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mall-token', 'client-test-token')
+    localStorage.setItem('mall_user', JSON.stringify({ id: 7, role: 0 }))
+  })
+  const writes: string[] = []
+  await page.route('**/api/**', async route => {
+    const req = route.request()
+    if (req.method() !== 'GET') writes.push(req.url())
+    const orders = ['A001', 'B002'].map((orderSn, i) => ({
+      id: i + 1, orderSn, status: 0, totalAmount: 48, createTime: '2026-12-17 10:00:00',
+      items: [{ productId: 10, productName: '陶瓷杯', productCount: 2, productPrice: 29 }]
+    }))
+    await route.fulfill({ json: new URL(req.url()).pathname === '/api/order/my' ? orders : [] })
+  })
+  await page.goto('/orders?orderSn=B002')
+  const target = page.locator('#focused-mall-order')
+  await expect(target).toContainText('B002')
+  await expect(target.getByText('立即付款')).toBeVisible()
+  expect(writes).toEqual([])
 })

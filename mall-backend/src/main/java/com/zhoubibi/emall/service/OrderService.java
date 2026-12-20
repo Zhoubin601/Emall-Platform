@@ -2,6 +2,8 @@ package com.zhoubibi.emall.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zhoubibi.emall.entity.*;
 import com.zhoubibi.emall.dto.order.CreateOrderItemRequest;
 import com.zhoubibi.emall.dto.order.CreateOrderRequest;
@@ -18,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -29,6 +33,7 @@ public class OrderService {
     private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("99.00");
     private static final String IDEMPOTENCY_PREFIX = "order:idempotency:";
 
+    private final AddressMapper addressMapper;
     private final OrderMapper orderMapper;
     private final OrderItemMapper itemMapper;
     private final ProductMapper productMapper;
@@ -46,7 +51,8 @@ public class OrderService {
             UserCouponMapper userCouponMapper,
             CouponMapper couponMapper,
             StringRedisTemplate redisTemplate,
-            OrderStatusPolicy statusPolicy) {
+            OrderStatusPolicy statusPolicy, AddressMapper addressMapper) {
+        this.addressMapper = addressMapper;
         this.orderMapper = orderMapper;
         this.itemMapper = itemMapper;
         this.productMapper = productMapper;
@@ -60,8 +66,19 @@ public class OrderService {
     @Transactional
     @CacheEvict(value = "productList", allEntries = true)
     public CreatedOrder createOrder(CreateOrderRequest request, Long userId, String idempotencyKey) {
+        return place(request, userId, idempotencyKey, null, null);
+    }
+
+    @Transactional
+    @CacheEvict(value = "productList", allEntries = true)
+    public CreatedOrder createConfirmed(CreateOrderRequest request, Long userId, String previewId, String fingerprint) {
+        return place(request, userId, "mcp_" + previewId, previewId, fingerprint);
+    }
+
+    private CreatedOrder place(CreateOrderRequest request, Long userId, String idempotencyKey,
+                               String previewId, String expected) {
         validateIdempotencyKey(idempotencyKey);
-        String redisKey = IDEMPOTENCY_PREFIX + userId + ":" + idempotencyKey;
+        String redisKey = IDEMPOTENCY_PREFIX + userId + (previewId == null ? ":" : ":confirmed:") + idempotencyKey;
         String existing = redisTemplate.opsForValue().get(redisKey);
         if (existing != null && !"PROCESSING".equals(existing)) {
             Order existingOrder = orderMapper.selectById(Long.valueOf(existing));
@@ -90,82 +107,46 @@ public class OrderService {
         });
 
         LocalDateTime now = LocalDateTime.now().withNano(0);
-        List<OrderItem> snapshots = new ArrayList<>();
-        BigDecimal subtotal = BigDecimal.ZERO;
-
-        for (CreateOrderItemRequest submittedItem : request.items()) {
-            Sku sku = skuMapper.selectById(submittedItem.skuId());
-            if (sku == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "商品规格不存在");
-            Product product = productMapper.selectById(sku.getProductId());
-            if (product == null || product.getStatus() == null || product.getStatus() != 1) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "商品已下架或不存在");
-            }
-
-            boolean isPromo = isPromoApplicable(product, sku, now);
-            if (isPromo && product.getPromoStock() != null) {
-                if (product.getPromoStock() < submittedItem.productCount()) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "⚡ 该商品秒杀限量库存不足，当前仅剩 " + product.getPromoStock() + " 件！");
-                }
-            }
-
-            BigDecimal unitPrice = isPromo ? product.getPromoPrice() : sku.getPrice();
-            if (unitPrice == null || unitPrice.signum() < 0) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "商品价格配置异常");
-            }
-
-            OrderItem snapshot = new OrderItem();
-            snapshot.setProductId(product.getId());
-            snapshot.setSkuId(sku.getId());
-            snapshot.setProductName(product.getName() + " (" + sku.getSpecName() + ")");
-            snapshot.setProductPrice(unitPrice.setScale(2, RoundingMode.HALF_UP));
-            snapshot.setProductCount(submittedItem.productCount());
-            snapshots.add(snapshot);
-            subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(submittedItem.productCount())));
+        Quote quote = calculate(request, userId, now, false, true);
+        if (expected != null && !expected.equals(quote.fingerprint())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "商品、价格、优惠或地址已变化，请重新试算并确认");
         }
-
-        BigDecimal discount = validateAndConsumeCoupon(request.userCouponId(), userId, subtotal, now);
-        BigDecimal shippingFee = subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
-                ? BigDecimal.ZERO
-                : SHIPPING_FEE;
-        BigDecimal total = subtotal.add(shippingFee).subtract(discount)
-                .max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-
+        if (quote.couponId() != null && userCouponMapper.consume(quote.couponId(), userId) != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "优惠券已被使用，请重新试算");
+        }
+        List<OrderItem> snapshots = quote.items();
         Set<Long> affectedProducts = new HashSet<>();
         for (OrderItem item : snapshots) {
             if (skuMapper.deductStock(item.getSkuId(), item.getProductCount()) != 1) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "库存不足，请刷新后重试");
             }
 
-            // ✨ 核心：秒杀限量扣减与售罄自动取消秒杀闭环
-            Product p = productMapper.selectById(item.getProductId());
-            Sku s = skuMapper.selectById(item.getSkuId());
-            if (p != null && isPromoApplicable(p, s, now)) {
-                if (p.getPromoStock() != null) {
-                    int remaining = p.getPromoStock() - item.getProductCount();
-                    if (remaining <= 0) {
-                        // 限量全部买完/抢光！自动清空秒杀活动并切回日常销售
-                        UpdateWrapper<Product> clearPromoWrapper = new UpdateWrapper<>();
-                        clearPromoWrapper.eq("id", p.getId())
-                                .setSql("promo_price = NULL, promo_stock = NULL, promo_sku_id = NULL, promo_start_time = NULL, promo_end_time = NULL");
-                        productMapper.update(null, clearPromoWrapper);
-                    } else {
-                        // 扣减秒杀剩余限量库存
-                        UpdateWrapper<Product> deductPromoWrapper = new UpdateWrapper<>();
-                        deductPromoWrapper.eq("id", p.getId())
-                                .set("promo_stock", remaining);
-                        productMapper.update(null, deductPromoWrapper);
-                    }
-                }
-            }
-
             affectedProducts.add(item.getProductId());
         }
+        // 同一活动跨规格共享限量，锁定商品后一次扣减。
+        quote.remainingPromo().forEach((id, remaining) -> {
+            UpdateWrapper<Product> update = new UpdateWrapper<>();
+            update.eq("id", id);
+            if (remaining == 0) {
+                update.setSql("promo_price = NULL, promo_stock = NULL, promo_sku_id = NULL, promo_start_time = NULL, promo_end_time = NULL");
+            } else {
+                update.set("promo_stock", remaining);
+            }
+            productMapper.update(null, update);
+        });
 
         Order order = new Order();
         order.setUserId(userId);
-        order.setUserCouponId(request.userCouponId());
+        order.setUserCouponId(quote.couponId());
         order.setOrderSn(UUID.randomUUID().toString().replace("-", ""));
-        order.setTotalAmount(total);
+        order.setTotalAmount(quote.total());
+        order.setMcpPreviewId(previewId);
+        if (quote.address() != null) {
+            Address address = quote.address();
+            order.setReceiverName(address.getReceiverName());
+            order.setReceiverPhone(address.getReceiverPhone());
+            order.setDeliveryAddress(region(address) + Objects.toString(address.getDetailAddress(), ""));
+        }
         order.setStatus(OrderStatusPolicy.PENDING_PAYMENT);
         order.setProductId(snapshots.getFirst().getProductId());
         order.setCommentStatus(0);
@@ -221,8 +202,96 @@ public class OrderService {
         }
     }
 
-    private BigDecimal validateAndConsumeCoupon(Long userCouponId, Long userId, BigDecimal subtotal, LocalDateTime now) {
-        if (userCouponId == null) return BigDecimal.ZERO;
+    Quote preview(CreateOrderRequest request, long userId, boolean autoCoupon) {
+        return calculate(request, userId, LocalDateTime.now().withNano(0), autoCoupon, false);
+    }
+
+    private Quote calculate(CreateOrderRequest request, long userId, LocalDateTime now, boolean autoCoupon, boolean commit) {
+        List<OrderItem> snapshots = new ArrayList<>();
+        BigDecimal subtotal = BigDecimal.ZERO;
+
+        Set<Long> skuIds = new HashSet<>();
+        Map<Long, Integer> promoCounts = new HashMap<>();
+        Map<Long, Integer> remainingPromo = new HashMap<>();
+        for (CreateOrderItemRequest submittedItem : request.items()) {
+            if (!skuIds.add(submittedItem.skuId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请合并同一规格的购买数量");
+            }
+            Sku sku = commit ? skuMapper.lockById(submittedItem.skuId()) : skuMapper.selectById(submittedItem.skuId());
+            if (sku == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "商品规格不存在");
+            Product product = commit ? productMapper.lockById(sku.getProductId()) : productMapper.selectById(sku.getProductId());
+            if (product == null || product.getStatus() == null || product.getStatus() != 1) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "商品已下架或不存在");
+            }
+
+            if (sku.getStock() == null || sku.getStock() < submittedItem.productCount()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "规格库存不足，请重新选择");
+            }
+            boolean isPromo = isPromoApplicable(product, sku, now);
+            if (isPromo && product.getPromoStock() != null) {
+                int count = promoCounts.merge(product.getId(), submittedItem.productCount(), Integer::sum);
+                remainingPromo.put(product.getId(), product.getPromoStock() - count);
+                if (product.getPromoStock() < count) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "⚡ 该商品秒杀限量库存不足，当前仅剩 " + product.getPromoStock() + " 件！");
+                }
+            }
+
+            BigDecimal unitPrice = isPromo ? product.getPromoPrice() : sku.getPrice();
+            if (unitPrice == null || unitPrice.signum() < 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "商品价格配置异常");
+            }
+
+            OrderItem snapshot = new OrderItem();
+            snapshot.setProductId(product.getId());
+            snapshot.setSkuId(sku.getId());
+            snapshot.setProductName(product.getName() + " (" + sku.getSpecName() + ")");
+            snapshot.setProductPrice(unitPrice.setScale(2, RoundingMode.HALF_UP));
+            snapshot.setProductCount(submittedItem.productCount());
+            snapshots.add(snapshot);
+            subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(submittedItem.productCount())));
+        }
+
+        BigDecimal shippingFee = subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
+                ? BigDecimal.ZERO
+                : SHIPPING_FEE;
+        Long couponId = autoCoupon && request.userCouponId() == null
+                ? userCouponMapper.bestCoupon(userId, now, subtotal, subtotal.add(shippingFee)) : request.userCouponId();
+        Coupon coupon = validateCoupon(couponId, userId, subtotal, now);
+        BigDecimal discount = coupon == null ? BigDecimal.ZERO : coupon.getDiscountAmount();
+        BigDecimal total = subtotal.add(shippingFee).subtract(discount)
+                .max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+
+        Address address = null;
+        if (request.addressId() != null) {
+            address = addressMapper.selectOne(new QueryWrapper<Address>().eq("user_id", userId)
+                    .eq("id", request.addressId()).last(commit ? "FOR UPDATE" : "LIMIT 1"));
+            if (address == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "收货地址不可用，请重新选择");
+        }
+        return new Quote(snapshots, subtotal, shippingFee, discount, total, couponId, coupon, address, remainingPromo);
+    }
+
+    static String region(Address address) {
+        return Objects.toString(address.getProvince(), "") + Objects.toString(address.getCity(), "")
+                + Objects.toString(address.getRegion(), "");
+    }
+
+    record Quote(List<OrderItem> items, BigDecimal subtotal, BigDecimal shipping, BigDecimal discount,
+                 BigDecimal total, Long couponId, Coupon coupon, Address address, Map<Long, Integer> remainingPromo) {
+        // 仅缓存摘要，完整地址不进入模型、聊天记录或试算缓存。
+        String fingerprint() {
+            try {
+                var data = Arrays.asList(items, subtotal, shipping, discount, total, couponId, coupon, address);
+                byte[] bytes = JSON.writeValueAsBytes(data);
+                return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            } catch (NoSuchAlgorithmException | JsonProcessingException e) {
+                throw new IllegalStateException("订单试算摘要生成失败", e);
+            }
+        }
+        private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    }
+
+    private Coupon validateCoupon(Long userCouponId, Long userId, BigDecimal subtotal, LocalDateTime now) {
+        if (userCouponId == null) return null;
         UserCoupon userCoupon = userCouponMapper.selectById(userCouponId);
         if (userCoupon == null || !Objects.equals(userCoupon.getUserId(), userId)
                 || !Objects.equals(userCoupon.getStatus(), 0)) {
@@ -238,10 +307,7 @@ public class OrderService {
         if (coupon.getDiscountAmount() == null || coupon.getDiscountAmount().signum() < 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "优惠券配置异常");
         }
-        if (userCouponMapper.consume(userCouponId, userId) != 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "优惠券已被使用，请刷新后重试");
-        }
-        return coupon.getDiscountAmount();
+        return coupon;
     }
 
     public boolean isPromoApplicable(Product product, Sku sku, LocalDateTime now) {
@@ -276,7 +342,9 @@ public class OrderService {
     private void releaseCoupon(Order order) {
         if (order.getUserCouponId() == null) return;
         UserCoupon userCoupon = userCouponMapper.selectById(order.getUserCouponId());
-        if (userCoupon == null || !Objects.equals(userCoupon.getUserId(), order.getUserId())) return;
+        if (userCoupon == null || !Objects.equals(userCoupon.getUserId(), order.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "优惠券归属异常，取消失败");
+        }
         Coupon coupon = couponMapper.selectById(userCoupon.getCouponId());
         int targetStatus = coupon != null && coupon.getEndTime() != null
                 && !LocalDateTime.now().isAfter(coupon.getEndTime()) ? 0 : 2;

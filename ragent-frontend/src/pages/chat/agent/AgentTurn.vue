@@ -4,6 +4,7 @@ defineOptions({
   inheritAttrs: false
 })
 import { Fragment, createTextVNode, createVNode, defineComponent, computed } from 'vue'
+import { getMallOrigin } from '@/utils/mall'
 import AgentMarkdownRenderer from './AgentMarkdownRenderer.vue'
 import { buildTimelineRows, formatDuration, type TraceChannel, type TraceRow } from '@/lib/agentTimeline'
 import { useAgentChatStore } from '@/stores/agentChatStore'
@@ -443,7 +444,7 @@ const FieldList = defineComponent(
               {
                 key: field.name
               },
-              [createVNode('dt', null, [field.label]), createVNode('dd', null, [field.value])]
+              [createVNode('dt', null, [field.label]), createVNode('dd', { 'data-total': field.name === '实际应付' }, [field.value])]
             )
           )
         ]
@@ -471,6 +472,15 @@ const ConfirmBox = defineComponent(
     const toggleBlockOpen = computed(() => ((state) => state.toggleBlockOpen)(useAgentChatStore()))
     const isStreaming = computed(() => ((state) => state.isStreaming)(useAgentChatStore()))
     const calls = computed(() => componentProps.block.calls ?? [])
+    const orderAction = computed(() => {
+      if (calls.value.length !== 1) return null
+      switch (calls.value[0]?.name) {
+        case 'emall_create_order': return { title: '核对订单', confirm: '确认下单', deny: '放弃操作' }
+        case 'emall_cancel_order': return { title: '确认取消这笔订单？', confirm: '确认取消订单', deny: '保留订单' }
+        default: return null
+      }
+    })
+    const blocked = computed(() => calls.value.find(call => call.blockedReason)?.blockedReason)
     const pending = computed(() => componentProps.block.status === 'pending')
     // 兜底句不猜结局：后端将来加了新状态，这里宁可只报事实
     const lead = computed(
@@ -485,7 +495,7 @@ const ConfirmBox = defineComponent(
       return createVNode(
         'div',
         {
-          class: 'agent-confirm'
+          class: ['agent-confirm', { 'agent-confirm-order': !!orderAction.value }]
         },
         [
           createVNode(
@@ -494,7 +504,7 @@ const ConfirmBox = defineComponent(
               class: 'agent-confirm-lead'
             },
             [
-              lead.value,
+              pending.value ? blocked.value || orderAction.value?.title || lead.value : lead.value,
               summary.value
                 ? createVNode(
                     'span',
@@ -657,13 +667,13 @@ const ConfirmBox = defineComponent(
                       type: 'button',
                       class: 'agent-confirm-btn',
                       'data-primary': 'true',
-                      disabled: isStreaming.value || !componentProps.messageId,
+                      disabled: !!blocked.value || isStreaming.value || !componentProps.messageId,
                       onClick: () => {
-                        if (componentProps.messageId)
+                        if (!blocked.value && componentProps.messageId)
                           confirmPendingTool.value(componentProps.messageId, componentProps.block.id, true)
                       }
                     },
-                    [createTextVNode('确认执行')]
+                    [createTextVNode(orderAction.value?.confirm ?? '确认执行')]
                   ),
                   createVNode(
                     'button',
@@ -676,7 +686,7 @@ const ConfirmBox = defineComponent(
                           confirmPendingTool.value(componentProps.messageId, componentProps.block.id, false)
                       }
                     },
-                    [createTextVNode('取消')]
+                    [createTextVNode(blocked.value ? '关闭' : orderAction.value?.deny ?? '取消')]
                   )
                 ]
               )
@@ -764,6 +774,11 @@ const ToolCallBox = defineComponent(
     const failed = computed(() => componentProps.block.status === 'failed')
     const raw = computed(() => componentProps.block.result ?? '')
     const parsed = computed(() => tryParse(raw.value))
+    const paymentUrl = computed(() => {
+      if (componentProps.block.name !== 'emall_create_order' || failed.value) return
+      const sn = raw.value.match(/\[前往付款\]\(https?:\/\/[^/]+\/orders\?orderSn=([a-zA-Z0-9_-]+)\)/)?.[1]
+      return sn ? new URL('/orders?orderSn=' + sn, getMallOrigin()).href : undefined
+    })
     return () => {
       if (componentProps.block.status === 'running') {
         return createVNode(
@@ -848,6 +863,12 @@ const ToolCallBox = defineComponent(
               )
             ]
           ),
+          paymentUrl.value
+            ? createVNode('a', {
+                class: 'agent-confirm-btn agent-payment-link', 'data-primary': 'true',
+                href: paymentUrl.value, target: '_blank', rel: 'noopener noreferrer'
+              }, '前往付款')
+            : null,
           open.value
             ? createVNode(
                 'pre',

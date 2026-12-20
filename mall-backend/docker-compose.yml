@@ -49,5 +49,6 @@ services:
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
       RAGENT_SSO_SECRET: ${RAGENT_SSO_SECRET:-}
+      EMALL_MCP_SECRET: ${EMALL_MCP_SECRET:-}
     volumes:
       - ${UPLOAD_DIR:-./uploads}:/uploads

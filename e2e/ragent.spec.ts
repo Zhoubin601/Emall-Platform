@@ -244,3 +244,40 @@ test('意图编辑模板保留校验、更新请求和返回列表', async ({ pa
   expect((await update).postDataJSON()).toMatchObject({ name: '订单与发货查询', enabled: 1 })
   await expect(page).toHaveURL(/\/admin\/intent-list$/)
 })
+
+test('商城订单卡片仅确认已核实的参数，付款链接沿用商城入口', async ({ page }) => {
+  await page.addInitScript((account) => {
+    localStorage.setItem('ragent_token', account.token)
+    localStorage.setItem('ragent_user', JSON.stringify(account))
+  }, { ...user, role: 'user' })
+  await page.route('https://api.github.com/**', route => route.abort())
+  await page.route('**/api/ragent/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    let data: unknown = []
+    if (path.endsWith('/user/me')) data = { ...user, role: 'user' }
+    if (path.endsWith('/system/settings')) data = { engine: { type: 'agent' } }
+    if (path.endsWith('/agent/v1/meta')) data = { framework: 'AgentScope', model: 'Mock' }
+    if (path.endsWith('/conversations')) data = [{ conversationId: 'checkout', title: '购买商品' }]
+    if (path.endsWith('/checkout/messages')) {
+      data = [
+        { id: 'q', role: 'user', content: '帮我购买两件', messageStatus: 'NORMAL' },
+        { id: 'a', role: 'assistant', replyToMessageId: 'q', messageStatus: 'AWAITING_CONFIRM', blocks: [
+          { kind: 'tool', name: 'emall_create_order', toolCallId: 'previous', status: 'done',
+            result: '[前往付款](http://localhost:5173/orders?orderSn=B002)' },
+          { kind: 'confirm', status: 'pending', calls: [
+            { toolCallId: 'create', name: 'emall_create_order', fields: [
+              { name: '商品与规格', label: '商品与规格', value: '陶瓷马克杯 × 2' },
+              { name: '实际应付', label: '实际应付', value: '¥48.00' }
+            ] }
+          ] }
+        ] }
+      ]
+    }
+    await route.fulfill({ json: { code: '0', data } })
+  })
+  await page.goto('/chat/checkout')
+  await expect(page.getByRole('button', { name: '确认下单' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '放弃操作' })).toBeVisible()
+  await expect(page.locator('.agent-confirm-order')).toContainText('¥48.00')
+  await expect(page.locator('.agent-payment-link')).toHaveAttribute('href', 'http://127.0.0.1:4173/orders?orderSn=B002')
+})

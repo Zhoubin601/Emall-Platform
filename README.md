@@ -94,7 +94,7 @@ npm.cmd --prefix ragent-frontend run dev
 
 在仓库根目录 `.env` 和 `mall-backend/.env` 中设置相同的 `RAGENT_SSO_SECRET`。两个后端重新启动后，从买家商城首页的「客户服务 → 咨询 AI 客服」进入。Ragent 后端默认通过 `http://localhost:8080` 访问商城后端，可在根目录 `.env` 中用 `MALL_SSO_BASE_URL` 指定其他地址。
 
-商城客服通过 MCP 查询订单、发货状态、商品、SKU 和个人优惠券。创建待付款订单、取消订单、申请退款审核和提交客服反馈会在 Agent 中要求确认，并交给商城后端执行。工具配置见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
+商城客服通过 MCP 查询订单、发货状态、商品、SKU、个人优惠券和脱敏地址，并可试算订单金额。启用时将根目录和 `mall-backend/.env` 的 `EMALL_MCP_SECRET` 设为同一个至少 32 字节的随机密钥，按工具手册配置只读 MySQL 账号，重建商城后端并确认 Flyway V8 已执行。创建待付款订单、取消订单、申请退款审核和提交客服反馈会在 Agent 中要求确认，并交给商城后端执行。下单后点击「前往付款」在商城自行付款。工具配置见 [E-MALL MCP 工具](docs/manuals/EMALL_MCP_TOOLS.md)。
 
 本地跨站跳转沿用当前浏览器的主机名，商城和 Ragent 分别使用 `5173` 和 `5175`。部署到自定义端口或不同域名时，在 `emall-client/.env` 中设置 `VITE_RAGENT_ORIGIN`，在 `ragent-frontend/.env` 中设置 `VITE_MALL_ORIGIN`，然后重新构建各自的前端。填写浏览器可访问的完整来源，例如 `https://agent.example.com`。
 

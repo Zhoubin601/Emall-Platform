@@ -113,8 +113,9 @@ const fetchRealAddress = async () => {
     const res: any = await request.get('/address/list', { params: { userId: userStore.userInfo.id } })
     addressList.value = res
     if (addressList.value.length > 0) {
-      const defaultAddr = addressList.value.find(a => a.isDefault)
-      selectedAddressId.value = defaultAddr ? defaultAddr.id : addressList.value[0].id
+      const defaults = addressList.value.filter(a => a.isDefault)
+      selectedAddressId.value = addressList.value.length === 1 ? addressList.value[0].id
+        : defaults.length === 1 ? defaults[0].id : null
     }
   } catch (error) {
     console.error('获取收货地址失败')
@@ -176,6 +177,7 @@ const handlePlaceOrder = async () => {
   isSubmitting.value = true
   try {
     const orderData = {
+      addressId: selectedAddress.value.id,
       userCouponId: selectedUserCouponId.value, 
       items: checkedItems.value.map(item => ({
         skuId: item.skuId,

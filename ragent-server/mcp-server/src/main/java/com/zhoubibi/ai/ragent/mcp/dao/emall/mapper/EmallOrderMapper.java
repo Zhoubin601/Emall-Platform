@@ -35,7 +35,10 @@ public interface EmallOrderMapper {
             <if test="from != null">
                 AND create_time >= #{from} AND #{to} > create_time
             </if>
-            <if test="refundOnly">
+            <if test="scope == 'pending_payment'">
+                AND status = 0
+            </if>
+            <if test="scope == 'refund'">
                 AND status IN (5, 6)
             </if>
             ORDER BY create_time DESC, id DESC
@@ -44,7 +47,13 @@ public interface EmallOrderMapper {
             """)
     List<EmallOrderDO> selectRecent(@Param("mallUserId") long mallUserId,
                                     @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
-                                    @Param("refundOnly") boolean refundOnly, @Param("limit") int limit);
+                                    @Param("scope") String scope, @Param("limit") int limit);
+
+    @Select("""
+            SELECT id, order_sn, status, total_amount, create_time
+            FROM oms_order WHERE user_id = #{mallUserId} AND mcp_preview_id = #{previewId}
+            """)
+    Optional<EmallOrderDO> selectByPreviewId(@Param("mallUserId") long mallUserId, @Param("previewId") String previewId);
 
     @Select("""
             SELECT id, order_sn, status, total_amount, create_time

@@ -62,6 +62,8 @@ public class SecurityConfig {
                                 "/api/user/list",
                                 "/api/user/add").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/internal/ragent-mcp/cancel-order",
+                                "/api/internal/ragent-mcp/query-addresses", "/api/internal/ragent-mcp/preview-order",
+                                "/api/internal/ragent-mcp/confirm-summary",
                                 "/api/internal/ragent-mcp/request-refund", "/api/internal/ragent-mcp/create-order",
                                 "/api/internal/ragent-mcp/submit-feedback").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/user/**").hasRole("SUPER_ADMIN")

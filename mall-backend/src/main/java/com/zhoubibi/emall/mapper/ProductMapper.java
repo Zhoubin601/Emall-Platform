@@ -6,4 +6,6 @@ import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
 public interface ProductMapper extends BaseMapper<Product> {
+    @org.apache.ibatis.annotations.Select("SELECT * FROM pms_product WHERE id = #{id} FOR UPDATE")
+    Product lockById(Long id);
 }

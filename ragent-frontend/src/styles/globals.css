@@ -4656,6 +4656,27 @@ textarea {
   border-radius: var(--agent-radius);
 }
 
+.agent-app .agent-confirm-order .agent-confirm-fields {
+  row-gap: 6px;
+  margin-block: var(--agent-s3);
+}
+
+.agent-app .agent-confirm-order dd {
+  white-space: pre-line;
+}
+
+.agent-app .agent-confirm-order dd[data-total="true"] {
+  color: var(--agent-signal-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-app .agent-payment-link {
+  display: inline-block;
+  margin-top: var(--agent-s2);
+  text-decoration: none;
+}
+
 .agent-app .agent-confirm-actions {
   display: flex;
   gap: var(--agent-s2);

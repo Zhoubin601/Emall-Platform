@@ -4,6 +4,7 @@ defineOptions({
   inheritAttrs: false
 })
 import { mergeProps, createVNode } from 'vue'
+import { getMallOrigin } from '@/utils/mall'
 import MarkdownImage from '@/components/markdown/MarkdownImage.vue'
 import Markdown, { type MarkdownComponents } from '@/components/markdown/markdown'
 import remarkGfm from 'remark-gfm'
@@ -19,6 +20,13 @@ interface AgentMarkdownRendererProps {
  * 代码块不做语法高亮 走纸底 mono 素块；rehype-sanitize 兜底防注入
  * 流式半截 markdown 未闭合语法会退化成原文 不会炸
  */
+// 本地两种回环主机名的登录状态彼此独立，商城链接沿用进入客服时的主机名。
+function mallHref(href?: string) {
+  if (!href || !/^https?:\/\/(localhost|127\.0\.0\.1):5173\/(orders|address)([?#]|$)/i.test(href)) return href
+  const url = new URL(href)
+  return new URL(url.pathname + url.search + url.hash, getMallOrigin()).href
+}
+
 const componentProps = defineProps<AgentMarkdownRendererProps>()
 </script>
 
@@ -35,7 +43,7 @@ const componentProps = defineProps<AgentMarkdownRendererProps>()
           a({ children, href, ...props }) {
             return createVNode(
               'a',
-              mergeProps({ target: '_blank', rel: 'noreferrer', href: href }, props),
+              mergeProps({ target: '_blank', rel: 'noreferrer', href: mallHref(href) }, props),
               [children]
             )
           }

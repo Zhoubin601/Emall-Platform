@@ -22,6 +22,7 @@ import cn.hutool.json.JSONUtil;
 import com.zhoubibi.ai.ragent.agent.dto.AgentBlock;
 import com.zhoubibi.ai.ragent.agent.dto.AgentCompletionPayload;
 import com.zhoubibi.ai.ragent.agent.dto.AgentConfirmCall;
+import com.zhoubibi.ai.ragent.agent.tool.EmallMcpCredentials;
 import com.zhoubibi.ai.ragent.agent.dto.AgentConfirmField;
 import com.zhoubibi.ai.ragent.agent.dto.AgentConfirmPayload;
 import com.zhoubibi.ai.ragent.agent.dto.AgentHintPayload;
@@ -95,6 +96,7 @@ public class AgentStreamEventBridge {
     private final AgentRunHandle runHandle;
     private final AgentConversationService conversationService;
     private final ResolvedCatalog catalog;
+    private final EmallMcpCredentials.Invocation mallInvocation;
     private final String conversationId;
     private final String userId;
     private final String title;
@@ -138,7 +140,9 @@ public class AgentStreamEventBridge {
     @Builder
     public AgentStreamEventBridge(AgentRunHandle runHandle, AgentConversationService conversationService,
                                   ResolvedCatalog catalog, String conversationId, String userId, String title,
-                                  String replyToMessageId, Clock clock, AgentToolExecutionFacts facts) {
+                                  String replyToMessageId, Clock clock, AgentToolExecutionFacts facts,
+                                  EmallMcpCredentials.Invocation mallInvocation) {
+        this.mallInvocation = mallInvocation;
         this.runHandle = runHandle;
         this.sender = runHandle.getSender();
         this.conversationService = conversationService;
@@ -306,13 +310,18 @@ public class AgentStreamEventBridge {
 
     private AgentConfirmCall toConfirmCall(ToolUseBlock toolCall) {
         Map<String, Object> input = toolCall.getInput();
-        return AgentConfirmCall.builder()
+        AgentConfirmCall call = AgentConfirmCall.builder()
                 .toolCallId(toolCall.getId())
                 .name(toolCall.getName())
                 .displayName(catalog.displayNameOf(toolCall.getName()))
                 .fields(toConfirmFields(toolCall.getName(), input))
                 .arguments(input == null || input.isEmpty() ? null : JSONUtil.toJsonPrettyStr(input))
                 .build();
+        if (toolCall.getName().startsWith("emall_")) {
+            if (mallInvocation == null) call.setBlockedReason("请先从商城登录 AI 客服");
+            else mallInvocation.prepare(call, input);
+        }
+        return call;
     }
 
     /**

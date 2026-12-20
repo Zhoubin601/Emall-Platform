@@ -59,4 +59,8 @@ public class AgentConfirmCall {
      * 完整调用参数 JSON，卡片折叠区展示
      */
     private String arguments;
+
+    /** 服务端绑定本人、工具调用和原始参数。浏览器只能提交同意或拒绝。 */
+    private String mallBinding;
+    private String blockedReason;
 }

@@ -32,6 +32,21 @@ Get-Content -LiteralPath $envFile | ForEach-Object {
     }
 }
 
+if ($env:EMALL_MCP_ENABLED -eq 'true') {
+    if ([Text.Encoding]::UTF8.GetByteCount([string]$env:EMALL_MCP_SECRET) -lt 32) {
+        throw '启用商城 MCP 需要配置至少 32 字节的 EMALL_MCP_SECRET。'
+    }
+    $mallEnv = Join-Path $root 'mall-backend/.env'
+    if (Test-Path -LiteralPath $mallEnv) {
+        $mallSecret = Get-Content -LiteralPath $mallEnv | ForEach-Object {
+            if ($_ -match '^\s*EMALL_MCP_SECRET\s*=\s*(.*?)\s*$') { $Matches[1].Trim('"', "'") }
+        } | Select-Object -Last 1
+        if ($mallSecret -cne $env:EMALL_MCP_SECRET) {
+            Write-Warning '商城后端 .env 的 EMALL_MCP_SECRET 缺失或与 Agent 不一致。请核对后端实际环境变量，否则地址、试算和写操作会被拒绝。'
+        }
+    }
+}
+
 function Test-LocalPort([int] $Port) {
     $client = [Net.Sockets.TcpClient]::new()
     try {

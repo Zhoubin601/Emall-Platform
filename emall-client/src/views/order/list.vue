@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { 
   Calendar, ShoppingBag, Delete, Van, 
   Wallet, DocumentCopy, ChatLineSquare
@@ -12,6 +12,8 @@ import ClientHeader from '../../components/ClientHeader.vue'
 import ClientFooter from '../../components/ClientFooter.vue'
 
 const router = useRouter()
+const route = useRoute()
+const focusSn = computed(() => typeof route.query.orderSn === 'string' ? route.query.orderSn : '')
 const userStore = useUserStore()
 const orders = ref<any[]>([])
 const loading = ref(false)
@@ -194,7 +196,19 @@ const handleViewLogistics = (order: any) => {
   logisticsDialogVisible.value = true
 }
 
-onMounted(() => fetchMyOrders())
+const locateOrder = async () => {
+  if (!focusSn.value) return
+  activeTab.value = 'all'
+  await nextTick()
+  const card = document.getElementById('focused-mall-order')
+  if (card) card.scrollIntoView({ block: 'center' })
+  else ElMessage.info('当前账号下未找到指定订单，请核对商城账号')
+}
+onMounted(async () => {
+  await fetchMyOrders()
+  if (userStore.userInfo) await locateOrder()
+})
+watch(focusSn, locateOrder)
 </script>
 
 <template>
@@ -272,7 +286,8 @@ onMounted(() => fetchMyOrders())
         </div>
 
         <!-- 订单卡片列表 -->
-        <div v-for="order in filteredOrders" :key="order.id" class="order-box-card">
+        <div v-for="order in filteredOrders" :key="order.id" class="order-box-card"
+             :id="focusSn && order.orderSn === focusSn ? 'focused-mall-order' : undefined">
           <!-- 卡片头部 -->
           <div class="card-header-bar">
             <div class="header-left">
@@ -912,5 +927,10 @@ onMounted(() => fetchMyOrders())
 .timeline-activity-text.highlight {
   color: #0ea5e9;
   font-weight: bold;
+}
+#focused-mall-order {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 3px;
+  scroll-margin-block: 96px;
 }
 </style>

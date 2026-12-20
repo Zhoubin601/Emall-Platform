@@ -38,7 +38,11 @@ public interface EmallCouponMapper {
             <if test="subtotal != null">
               AND #{subtotal} >= c.min_amount
             </if>
-            ORDER BY c.end_time, c.discount_amount DESC, uc.id
+            ORDER BY
+            <if test="subtotal != null">
+              GREATEST(0, #{subtotal} + IF(#{subtotal} >= 99, 0, 10) - c.discount_amount),
+            </if>
+            c.end_time, c.discount_amount DESC, uc.id
             LIMIT #{limit}
             </script>
             """)

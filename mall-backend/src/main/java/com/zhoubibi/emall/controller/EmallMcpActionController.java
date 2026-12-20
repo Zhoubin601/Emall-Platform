@@ -7,6 +7,7 @@ import com.zhoubibi.emall.mapper.OrderMapper;
 import com.zhoubibi.emall.security.EmallMcpActionIdentity;
 import com.zhoubibi.emall.service.FeedbackService;
 import com.zhoubibi.emall.service.OrderService;
+import com.zhoubibi.emall.service.McpCheckoutService;
 import com.zhoubibi.emall.service.OrderStatusPolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -28,6 +29,7 @@ public class EmallMcpActionController {
     private final EmallMcpActionIdentity identity;
     private final OrderMapper orderMapper;
     private final OrderService orderService;
+    private final McpCheckoutService checkout;
     private final FeedbackService feedbackService;
 
     @PostMapping("/cancel-order")
@@ -44,15 +46,32 @@ public class EmallMcpActionController {
                 OrderStatusPolicy.REFUND_REQUESTED, "退款审核中");
     }
 
+    @PostMapping("/query-addresses")
+    public Map<String, String> addresses(@RequestHeader(ASSERTION_HEADER) String token) {
+        return checkout.listAddresses(identity.require(token, "emall_query_addresses").userId());
+    }
+
+    @PostMapping("/preview-order")
+    public Map<String, String> preview(@RequestHeader(ASSERTION_HEADER) String token,
+                                       @Valid @RequestBody CreateOrderRequest request) {
+        return checkout.preview(identity.require(token, "emall_preview_order").userId(), request);
+    }
+
+    // 仅供 Agent 在展示确认卡片前读取，不向模型注册为可调用的写工具。
+    @PostMapping("/confirm-summary")
+    public Map<String, String> summary(@RequestHeader(ASSERTION_HEADER) String token,
+                                       @Valid @RequestBody SummaryRequest request) {
+        return checkout.summary(identity.require(token, "emall_confirm_summary").userId(), request.tool(), request.id());
+    }
+
     @PostMapping("/create-order")
     public Map<String, String> createOrder(@RequestHeader(ASSERTION_HEADER) String token,
-                                           @Valid @RequestBody CreateOrderRequest request) {
-        var actor = identity.require(token, "emall_create_order");
-        var creation = orderService.createOrder(request, actor.userId(), actor.requestKey());
-        Order order = orderMapper.selectById(creation.orderId());
-        return result("订单 " + order.getOrderSn() + " 已创建，应付 ¥" + creation.totalAmount().toPlainString()
-                + "，请在商城订单页查看及付款。");
+                                           @Valid @RequestBody ConfirmedOrder request) {
+        return checkout.create(identity.require(token, "emall_create_order").userId(), request.previewId().toString());
     }
+
+    public record ConfirmedOrder(@jakarta.validation.constraints.NotNull java.util.UUID previewId) {}
+    public record SummaryRequest(@NotBlank String tool, @NotBlank @Size(max = 64) String id) {}
 
     @PostMapping("/submit-feedback")
     public Map<String, String> submitFeedback(@RequestHeader(ASSERTION_HEADER) String token,
@@ -73,7 +92,14 @@ public class EmallMcpActionController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "订单缺少有效状态");
         }
         if (!Objects.equals(order.getStatus(), targetStatus)) {
+            if (targetStatus == OrderStatusPolicy.CANCELLED && order.getStatus() != OrderStatusPolicy.PENDING_PAYMENT) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "仅待付款订单可取消，已付款或已发货订单可另行申请退款");
+            }
             orderService.changeStatus(order, targetStatus, false);
+            if (targetStatus == OrderStatusPolicy.CANCELLED) {
+                return result("订单 " + order.getOrderSn() + " 已取消，已恢复商品库存"
+                        + (order.getUserCouponId() == null ? "。" : "，优惠券已按有效期处理。"));
+            }
         }
         return result("订单 " + order.getOrderSn() + " 当前状态：" + state + "。");
     }

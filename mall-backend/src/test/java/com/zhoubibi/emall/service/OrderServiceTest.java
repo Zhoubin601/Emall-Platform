@@ -69,7 +69,7 @@ class OrderServiceTest {
         valueOperations = mock(ValueOperations.class);
         service = new OrderService(
                 orderMapper, itemMapper, productMapper, skuMapper,
-                userCouponMapper, couponMapper, redisTemplate, new OrderStatusPolicy());
+                userCouponMapper, couponMapper, redisTemplate, new OrderStatusPolicy(), mock(com.zhoubibi.emall.mapper.AddressMapper.class));
         TransactionSynchronizationManager.initSynchronization();
     }
 
@@ -224,7 +224,7 @@ class OrderServiceTest {
 
     @Test
     void rejectsOrderWhenAtomicStockDeductionFails() {
-        prepareCreation(new BigDecimal("100.00"), 1);
+        prepareCreation(new BigDecimal("100.00"), 2);
         when(skuMapper.deductStock(3L, 2)).thenReturn(0);
 
         assertConflict(HttpStatus.CONFLICT,
@@ -391,7 +391,7 @@ class OrderServiceTest {
     @Test
     void rejectsOrderWhenSkuDoesNotExist() {
         prepareRedis(null, true);
-        when(skuMapper.selectById(3L)).thenReturn(null);
+        when(skuMapper.lockById(3L)).thenReturn(null);
 
         assertConflict(HttpStatus.BAD_REQUEST,
                 () -> service.createOrder(orderRequest(null), USER_ID, IDEMPOTENCY_KEY));
@@ -403,10 +403,10 @@ class OrderServiceTest {
         Sku sku = new Sku();
         sku.setId(3L);
         sku.setProductId(9L);
-        when(skuMapper.selectById(3L)).thenReturn(sku);
+        when(skuMapper.lockById(3L)).thenReturn(sku);
 
         // 商品为 null
-        when(productMapper.selectById(9L)).thenReturn(null);
+        when(productMapper.lockById(9L)).thenReturn(null);
         assertConflict(HttpStatus.CONFLICT,
                 () -> service.createOrder(orderRequest(null), USER_ID, IDEMPOTENCY_KEY));
 
@@ -414,7 +414,7 @@ class OrderServiceTest {
         Product p = new Product();
         p.setId(9L);
         p.setStatus(0);
-        when(productMapper.selectById(9L)).thenReturn(p);
+        when(productMapper.lockById(9L)).thenReturn(p);
         assertConflict(HttpStatus.CONFLICT,
                 () -> service.createOrder(orderRequest(null), USER_ID, IDEMPOTENCY_KEY));
     }
@@ -457,8 +457,8 @@ class OrderServiceTest {
         product.setName("真实商品");
         product.setStatus(1);
 
-        when(skuMapper.selectById(3L)).thenReturn(sku);
-        when(productMapper.selectById(9L)).thenReturn(product);
+        when(skuMapper.lockById(3L)).thenReturn(sku);
+        when(productMapper.lockById(9L)).thenReturn(product);
         when(skuMapper.deductStock(3L, 2)).thenReturn(1);
         when(skuMapper.selectList(any())).thenReturn(List.of(sku));
         when(orderMapper.insert(any(Order.class))).thenAnswer(invocation -> {

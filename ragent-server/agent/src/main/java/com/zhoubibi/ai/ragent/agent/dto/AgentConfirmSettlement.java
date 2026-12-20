@@ -20,5 +20,8 @@ package com.zhoubibi.ai.ragent.agent.dto;
 /**
  * 确认卡片结算后传递给续跑的上下文：会话标题与原始提问消息 ID
  */
-public record AgentConfirmSettlement(String title, String replyToMessageId) {
+public record AgentConfirmSettlement(String title, String replyToMessageId, java.util.List<AgentConfirmCall> calls) {
+    public AgentConfirmSettlement(String title, String replyToMessageId) {
+        this(title, replyToMessageId, java.util.List.of());
+    }
 }

@@ -147,7 +147,7 @@ public class AgentConversationServiceImpl implements AgentConversationService {
         if (pending == null) {
             throw new ClientException("待确认的操作不存在或已处理");
         }
-        return new AgentConfirmSettlement(conversation.getTitle(), pending.message().getReplyToMessageId());
+        return new AgentConfirmSettlement(conversation.getTitle(), pending.message().getReplyToMessageId(), pending.block().getCalls());
     }
 
     @Override

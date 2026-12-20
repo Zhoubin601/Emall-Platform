@@ -64,7 +64,7 @@ public class EmallMyCouponsMcpExecutor {
                 .tool(Tool.builder()
                         .name(TOOL_ID)
                         .description("查询当前登录用户已领取、未使用且未过期的 E-MALL 优惠券，先显示即将到期的券。"
-                                + "已知商品小计时，可筛选达到满减门槛的券。")
+                                + "传小计时按应付金额最低、最早到期排序，最终以订单试算为准。")
                         .inputSchema(McpToolSchema.object()
                                 .optional(number("subtotal", "用券前的商品小计（元），不含运费"))
                                 .optional(integer("limit", "返回优惠券条数，默认 %d，最多 %d"
@@ -94,7 +94,7 @@ public class EmallMyCouponsMcpExecutor {
                         : "当前商城账号没有满足该商品小计使用门槛的有效优惠券。");
             }
             String heading = EmallToolSupport.listHeading("张券", coupons.get(0).matchCount(), coupons.size());
-            return McpToolResults.success(heading + coupons.stream().map(this::describe).collect(Collectors.joining("\n")));
+            return McpToolResults.success(heading + (subtotal == null ? "" : "按预计应付金额从低到高排列，首张优先推荐。\n") + coupons.stream().map(this::describe).collect(Collectors.joining("\n")));
         } catch (McpToolException e) {
             return McpToolResults.error(e.getMessage());
         } catch (DataAccessException e) {

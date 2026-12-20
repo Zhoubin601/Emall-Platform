@@ -23,13 +23,13 @@ watch(
   [sessionId, sessionsReady],
   ([id, ready]) => {
     if (id) {
-      if (ready && !chat.sessions.some((session) => session.id === id)) {
+      if (ready && !(id === chat.currentSessionId && chat.isStreaming) && !chat.sessions.some((session) => session.id === id)) {
         chat.startNewChat()
         void router.replace({ name: 'Chat', params: { sessionId: '' } })
       } else {
         void chat.loadMessages(id).catch(() => null)
       }
-    } else if (ready && !chat.isCreatingNew && !chat.currentSessionId) {
+    } else if (ready && !chat.isStreaming && !chat.messages.length && !chat.isCreatingNew && !chat.currentSessionId) {
       chat.startNewChat()
     }
   },

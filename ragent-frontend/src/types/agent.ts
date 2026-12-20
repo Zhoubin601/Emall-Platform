@@ -32,6 +32,7 @@ export interface AgentConfirmCall {
   name: string;
   displayName?: string | null;
   fields?: AgentConfirmField[] | null;
+  blockedReason?: string | null;
   arguments?: string | null;
 }
 export interface AgentSession {

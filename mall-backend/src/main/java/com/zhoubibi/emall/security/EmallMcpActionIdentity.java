@@ -17,12 +17,15 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Component
+@lombok.extern.slf4j.Slf4j
 public class EmallMcpActionIdentity {
     private final JwtParser parser;
     private final UserMapper userMapper;
 
     public EmallMcpActionIdentity(@Value("${EMALL_MCP_SECRET:}") String secret, UserMapper userMapper) {
         byte[] key = secret.getBytes(StandardCharsets.UTF_8);
+        if (secret.isBlank()) log.warn("未配置 EMALL_MCP_SECRET，商城 MCP 内部接口不可用");
+        else if (key.length < 32) throw new IllegalArgumentException("EMALL_MCP_SECRET 至少需要 32 字节");
         this.parser = secret.isBlank() ? null : Jwts.parser()
                 .sig().clear().add(Jwts.SIG.HS256).and()
                 .verifyWith(Keys.hmacShaKeyFor(key)).requireAudience("emall-mcp").build();

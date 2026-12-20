@@ -32,6 +32,7 @@ import com.zhoubibi.ai.ragent.mcp.executor.McpToolResults;
 import com.zhoubibi.ai.ragent.mcp.executor.common.CurrentDateMcpExecutor;
 import com.zhoubibi.ai.ragent.mcp.executor.emall.EmallLogisticsQueryMcpExecutor;
 import com.zhoubibi.ai.ragent.mcp.executor.emall.EmallMcpIdentity;
+import com.zhoubibi.ai.ragent.mcp.executor.emall.EmallActionMcpExecutor;
 import com.zhoubibi.ai.ragent.mcp.executor.emall.EmallMyCouponsMcpExecutor;
 import com.zhoubibi.ai.ragent.mcp.executor.emall.EmallOrderQueryMcpExecutor;
 import com.zhoubibi.ai.ragent.mcp.executor.emall.EmallProductSearchMcpExecutor;
@@ -134,7 +135,7 @@ class McpHttpProtocolTest {
             EmallOrderDO ownedOrder = new EmallOrderDO(
                     100, "EMALL-1", 2, new BigDecimal("40.00"), LocalDateTime.of(2026, 1, 1, 12, 0));
             when(emallOrders.selectByOrderSn(42, "EMALL-1")).thenReturn(Optional.of(ownedOrder));
-            when(emallOrders.selectRecent(42, null, null, false, 20)).thenReturn(List.of(ownedOrder));
+            when(emallOrders.selectRecent(42, null, null, null, 20)).thenReturn(List.of(ownedOrder));
             when(emallItems.selectByOrderIds(42, List.of(100L)))
                     .thenReturn(List.of(new EmallOrderItemDO(100, "水杯", new BigDecimal("20.00"), 2)));
 
@@ -144,7 +145,10 @@ class McpHttpProtocolTest {
                     .block(Duration.ofSeconds(5)))).contains("已发货", "实时物流轨迹");
             assertThat(text(client.callTool(orderTool, query, assertion(orderTool, 99, future, EMALL_SECRET))
                     .block(Duration.ofSeconds(5)))).contains("未找到").doesNotContain("水杯");
-            verify(emallOrders).selectRecent(42, null, null, false, 20);
+            verify(emallOrders).selectRecent(42, null, null, null, 20);
+            client.callTool(orderTool, Map.of("scope", "pending_payment"), assertion(orderTool, 42, future, EMALL_SECRET))
+                    .block(Duration.ofSeconds(5));
+            verify(emallOrders).selectRecent(42, null, null, "pending_payment", 5);
             verify(emallOrders).selectByOrderSn(99, "EMALL-1");
         }
     }
@@ -232,6 +236,24 @@ class McpHttpProtocolTest {
         }
     }
 
+    @Test
+    void discoversCheckoutSchemasAndRejectsUnsignedCalls() {
+        try (var client = McpClientBuilder.create("checkout-test")
+                .streamableHttpTransport("http://127.0.0.1:" + port + "/mcp").buildSync()) {
+            client.initialize().block(Duration.ofSeconds(5));
+            var tools = client.listTools().block(Duration.ofSeconds(5)).stream()
+                    .filter(t -> t.name().startsWith("emall_")).toList();
+            assertThat(tools).hasSize(11);
+            assertThat(tools.stream().filter(t -> !t.annotations().readOnlyHint()).map(t -> t.name()))
+                    .containsExactlyInAnyOrder("emall_create_order", "emall_cancel_order", "emall_request_refund", "emall_submit_feedback");
+            assertThat(tools.stream().filter(t -> t.name().equals("emall_create_order")).findFirst().orElseThrow()
+                    .inputSchema().properties()).containsOnlyKeys("previewId");
+            for (String name : List.of("emall_query_addresses", "emall_preview_order", "emall_create_order", "emall_cancel_order")) {
+                assertThat(client.callTool(name, Map.of()).block(Duration.ofSeconds(5)).isError()).isTrue();
+            }
+        }
+    }
+
     private static Map<String, Object> assertion(String tool, long subject, long expires, String secret) {
         return Map.of(EMALL_ASSERTION, JWT.create()
                 .setPayload("aud", "emall-mcp")
@@ -247,7 +269,7 @@ class McpHttpProtocolTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-    @Import({McpServerConfig.class, EmallOrderQueryMcpExecutor.class, EmallLogisticsQueryMcpExecutor.class,
+    @Import({McpServerConfig.class, EmallActionMcpExecutor.class, EmallOrderQueryMcpExecutor.class, EmallLogisticsQueryMcpExecutor.class,
             EmallProductSearchMcpExecutor.class, EmallSkuQueryMcpExecutor.class, EmallMyCouponsMcpExecutor.class})
     static class Application {
 

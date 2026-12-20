@@ -90,6 +90,13 @@ public class McpToolProxy extends McpTool {
                     .build());
         }
         return AgentToolBodyTracer.trace(this, param, () -> {
+            if (getName().startsWith("emall_") && needsConfirm) {
+                String callId = param.getToolUseBlock() == null ? null : param.getToolUseBlock().getId();
+                var approval = context.map(ctx -> ctx.get(EmallMcpCredentials.Approval.class)).orElse(null);
+                boolean approved = context.map(ctx -> ctx.get(EmallMcpCredentials.Invocation.class))
+                        .map(inv -> inv.approved(approval, getName(), callId, param.getInput())).orElse(false);
+                if (!approved) return Mono.just(ToolResultBlock.error("本次操作未获有效确认，请重新核对后提交。"));
+            }
             Map<String, Object> meta = requestMetadata(context);
             return Mono.defer(() -> client.callTool(getName(), param.getInput(), meta))
                     .map(McpContentConverter::convertCallToolResult)

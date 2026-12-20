@@ -8,6 +8,9 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface SkuMapper extends BaseMapper<Sku> {
+    @org.apache.ibatis.annotations.Select("SELECT * FROM pms_sku WHERE id = #{id} FOR UPDATE")
+    Sku lockById(Long id);
+
     @Update("UPDATE pms_sku SET stock = stock - #{quantity} " +
             "WHERE id = #{skuId} AND stock >= #{quantity}")
     int deductStock(@Param("skuId") Long skuId, @Param("quantity") Integer quantity);

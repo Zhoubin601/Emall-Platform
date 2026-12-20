@@ -81,6 +81,12 @@ class OrderInfrastructureIntegrationTest {
     private OrderService orderService;
 
     @Autowired
+    private McpCheckoutService checkout;
+
+    @Autowired
+    private com.zhoubibi.emall.mapper.OrderMapper orders;
+
+    @Autowired
     private StringRedisTemplate redisTemplate;
 
     @Autowired
@@ -88,6 +94,7 @@ class OrderInfrastructureIntegrationTest {
 
     @BeforeEach
     void resetInfrastructure() {
+        jdbcTemplate.update("DELETE FROM ums_address");
         jdbcTemplate.update("DELETE FROM oms_order_item");
         jdbcTemplate.update("DELETE FROM oms_order");
         jdbcTemplate.update("DELETE FROM sms_user_coupon");
@@ -234,6 +241,94 @@ class OrderInfrastructureIntegrationTest {
                 .isEqualTo(String.valueOf(created.orderId()));
         Long ttl = redisTemplate.getExpire(redisKey(idempotencyKey), TimeUnit.SECONDS);
         assertThat(ttl).isNotNull().isPositive().isLessThanOrEqualTo(DurationSeconds.ONE_DAY);
+    }
+
+    private String preview() {
+        var request = new CreateOrderRequest(null, List.of(new CreateOrderItemRequest(3L, 1)));
+        String message = checkout.preview(USER_ID, request).get("message");
+        assertThat(message).contains("¥80.00", "138****5678").doesNotContain("13812345678", "示例路");
+        return message.split("previewId=")[1];
+    }
+
+    private void seedCheckout() {
+        insertProduct(9L, 5);
+        insertSku(3L, 9L, new BigDecimal("100.00"), 5);
+        insertCoupon(12L);
+        jdbcTemplate.update("""
+                INSERT INTO ums_address (id,user_id,receiver_name,receiver_phone,city,detail_address,is_default)
+                VALUES (8,7,'林先生','13812345678','上海','示例路',1)
+                """);
+    }
+
+    @Test
+    void checkoutUsesOnePrivateQuoteAndCancelRestoresExactlyOnce() {
+        seedCheckout();
+        String quote = preview();
+        assertThat(stockOf(3L)).isEqualTo(5);
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM sms_user_coupon", Integer.class)).isZero();
+        assertThatThrownBy(() -> checkout.create(99L, quote)).isInstanceOf(ResponseStatusException.class);
+        var result = checkout.create(USER_ID, quote);
+        assertThat(checkout.create(USER_ID, quote)).isEqualTo(result);
+        assertThat(stockOf(3L)).isEqualTo(4);
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM sms_user_coupon", Integer.class)).isOne();
+        assertThat(jdbcTemplate.queryForObject("SELECT delivery_address FROM oms_order", String.class)).isEqualTo("上海示例路");
+        var order = orders.selectOne(null);
+        assertThat(result.get("path")).isEqualTo("/orders?orderSn=" + order.getOrderSn());
+        orderService.changeStatus(order, OrderStatusPolicy.CANCELLED, false);
+        assertThatThrownBy(() -> orderService.changeStatus(order, OrderStatusPolicy.CANCELLED, false))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(stockOf(3L)).isEqualTo(5);
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM sms_user_coupon", Integer.class)).isZero();
+    }
+
+    @Test
+    void failedCouponReleaseRollsBackCancellationAndStockRestoration() {
+        seedCheckout();
+        checkout.create(USER_ID, preview());
+        var order = orders.selectOne(null);
+        jdbcTemplate.update("UPDATE sms_user_coupon SET status=2 WHERE id=12");
+        assertThatThrownBy(() -> orderService.changeStatus(order, OrderStatusPolicy.CANCELLED, false))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(orders.selectById(order.getId()).getStatus()).isEqualTo(OrderStatusPolicy.PENDING_PAYMENT);
+        assertThat(stockOf(3L)).isEqualTo(4);
+        assertThat(jdbcTemplate.queryForObject("SELECT stock FROM pms_product WHERE id=9", Integer.class)).isEqualTo(4);
+    }
+
+    @Test
+    void paymentWinningTheRacePreventsCancellationAndKeepsStockReserved() {
+        seedCheckout();
+        checkout.create(USER_ID, preview());
+        var pending = orders.selectOne(null);
+        orderService.changeStatus(pending, OrderStatusPolicy.PAID, false);
+        assertThatThrownBy(() -> orderService.changeStatus(pending, OrderStatusPolicy.CANCELLED, false))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(orders.selectById(pending.getId()).getStatus()).isEqualTo(OrderStatusPolicy.PAID);
+        assertThat(stockOf(3L)).isEqualTo(4);
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM sms_user_coupon", Integer.class)).isOne();
+    }
+
+    @Test
+    void invalidatesExpiredChangedAndSoldOutQuotesWithoutConsumingResources() {
+        seedCheckout();
+        String id = preview();
+        redisTemplate.delete("order:preview:" + USER_ID + ":" + id);
+        assertThatThrownBy(() -> checkout.create(USER_ID, id)).isInstanceOf(ResponseStatusException.class);
+        for (String change : List.of("UPDATE ums_address SET detail_address='另一个地址'",
+                "UPDATE sms_coupon SET discount_amount=19", "UPDATE pms_sku SET price=101",
+                "UPDATE pms_sku SET stock=0")) {
+            seedOriginalValues();
+            String current = preview();
+            jdbcTemplate.update(change);
+            assertThatThrownBy(() -> checkout.create(USER_ID, current)).isInstanceOf(ResponseStatusException.class);
+            assertThat(orders.selectCount(null)).isZero();
+            assertThat(jdbcTemplate.queryForObject("SELECT status FROM sms_user_coupon", Integer.class)).isZero();
+        }
+    }
+
+    private void seedOriginalValues() {
+        jdbcTemplate.update("UPDATE ums_address SET detail_address='示例路'");
+        jdbcTemplate.update("UPDATE sms_coupon SET discount_amount=20");
+        jdbcTemplate.update("UPDATE pms_sku SET price=100, stock=5");
     }
 
     private void insertProduct(long id, int stock) {

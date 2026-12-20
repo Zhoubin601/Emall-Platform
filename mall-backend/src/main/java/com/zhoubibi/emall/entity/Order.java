@@ -1,5 +1,7 @@
 package com.zhoubibi.emall.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.ToString;
 import com.alibaba.excel.annotation.ExcelIgnoreUnannotated;
 import com.alibaba.excel.annotation.ExcelProperty;
 import com.alibaba.excel.annotation.format.DateTimeFormat;
@@ -17,6 +19,10 @@ import java.util.List;
 @ExcelIgnoreUnannotated
 @TableName("oms_order")
 public class Order {
+    @JsonIgnore @ToString.Exclude private String receiverName;
+    @JsonIgnore @ToString.Exclude private String receiverPhone;
+    @JsonIgnore @ToString.Exclude private String deliveryAddress;
+    @JsonIgnore @ToString.Exclude private String mcpPreviewId;
     private Long productId;
     private Integer commentStatus;
 

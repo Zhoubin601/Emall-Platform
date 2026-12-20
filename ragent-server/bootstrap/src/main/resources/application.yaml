@@ -30,12 +30,13 @@ spring:
     init:
       mode: always
       schema-locations:
-        - classpath:db/upgrades/261118_agent_knowledge_tool_evidence.sql
-        - classpath:db/upgrades/261130_mall_sso_user.sql
-        - classpath:db/upgrades/261201_emall_mcp_intents.sql
-        - classpath:db/upgrades/261203_emall_shopping_mcp_intents.sql
-        - classpath:db/upgrades/261208_emall_action_mcp_intents.sql
-        - classpath:db/upgrades/261210_intent_node_actor_length.sql
+        - classpath:261118_agent_knowledge_tool_evidence.sql
+        - classpath:261130_mall_sso_user.sql
+        - classpath:261201_emall_mcp_intents.sql
+        - classpath:261203_emall_shopping_mcp_intents.sql
+        - classpath:261208_emall_action_mcp_intents.sql
+        - classpath:261217_emall_checkout_mcp_intents.sql
+        - classpath:261210_intent_node_actor_length.sql
 
   data:
     redis:

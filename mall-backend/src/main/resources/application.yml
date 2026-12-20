@@ -58,8 +58,8 @@ spring:
 
 mybatis-plus:
   configuration:
-    # 开启 SQL 日志输出，我们在 IDEA 控制台就能看到它执行了什么 SQL，排错神器
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 订单包含收件人信息，禁止输出 SQL 参数
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   global-config:
     db-config:
       id-type: auto # 告诉 MyBatis-Plus 我们的主键是自增的
