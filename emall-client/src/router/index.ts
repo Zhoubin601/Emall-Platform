@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocation } from 'vue-router'
 
 const routes = [
   {
@@ -21,6 +21,10 @@ const routes = [
     path: '/login',
     name: 'Login',
     component: () => import('../views/login/index.vue')
+  },
+  {
+    path: '/register',
+    redirect: (to: RouteLocation) => ({ name: 'Login', query: { ...to.query, mode: 'register' } })
   },
   
   {

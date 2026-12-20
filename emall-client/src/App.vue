@@ -129,7 +129,7 @@ const sendMessage = async () => {
     <router-view />
 
     <!-- 悬浮功能组件区：回到顶部与联系客服 -->
-    <div class="global-floating-bar">
+    <div v-if="$route.name !== 'Login'" class="global-floating-bar">
       <!-- 回到顶部按钮 -->
       <transition name="el-fade-in">
         <div v-show="showBackTop" class="floating-item back-top-widget" @click="scrollToTop">

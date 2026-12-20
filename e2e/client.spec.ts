@@ -55,7 +55,7 @@ for (const alreadyLoggedIn of [true, false]) {
       await expect(page).toHaveURL(/\/login\?ragentChallenge=/)
       await page.getByPlaceholder('请输入登录账号').fill('buyer')
       await page.getByPlaceholder('请输入登录密码').fill('password123')
-      await page.getByRole('button', { name: '开启购物之旅' }).click()
+      await page.getByRole('button', { name: '登录', exact: true }).click()
     }
 
     await expect(page).toHaveURL('http://127.0.0.1:4175/chat', { timeout: 15_000 })
@@ -73,6 +73,59 @@ test('未登录访问订单页时跳转到登录页', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole('heading', { name: 'E-MALL' })).toBeVisible()
+})
+
+test('登录页无预设账号，可用键盘登录并重试', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/user/login', route => {
+    attempts++
+    return route.fulfill({ status: 401, json: { message: '账号或密码错误' } })
+  })
+  await page.goto('/login')
+  const account = page.getByLabel('账号', { exact: true })
+  const password = page.getByLabel('密码', { exact: true })
+  await expect(account).toHaveValue('')
+  await expect(password).toHaveValue('')
+  await expect(page.getByText(/快速体验|普通买家|系统管理员|测试账号/)).toHaveCount(0)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(account).toBeFocused()
+  expect(attempts).toBe(0)
+  await account.fill('buyer')
+  await account.press('Tab')
+  await expect(password).toBeFocused()
+  await password.fill('incorrect')
+  await page.getByRole('button', { name: '显示密码' }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: '隐藏密码' }).click()
+  await expect(password).toHaveAttribute('type', 'password')
+  await password.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('账号或密码错误')
+  await expect(account).toHaveValue('buyer')
+  await expect(password).toBeFocused()
+  expect(attempts).toBe(1)
+})
+
+test('手机端注册与找回密码可返回空白登录表单', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.route('**/api/user/**', route => route.fulfill({ body: 'ok' }))
+  await page.goto('/register')
+  await expect(page.getByRole('heading', { name: '注册账号' })).toBeVisible()
+  await expect(page.getByRole('checkbox')).not.toBeChecked()
+  await page.locator('#username').fill('newbuyer')
+  await page.locator('#nickname').fill('新买家')
+  await page.getByRole('checkbox').check()
+  for (const action of ['立即注册', '重置密码']) {
+    if (action === '重置密码') await page.getByRole('button', { name: '忘记密码？' }).click()
+    await page.locator('#email').fill(action === '立即注册' ? 'new@example.com' : 'old@example.com')
+    await page.getByRole('button', { name: '获取验证码' }).click()
+    await expect(page.getByRole('button', { name: /秒后重试/ })).toBeDisabled()
+    await page.locator('#code').fill('012345')
+    await page.locator('#password').fill('example-password')
+    expect(await page.locator('form').evaluate(form => form.scrollWidth <= form.clientWidth)).toBe(true)
+    await page.getByRole('button', { name: action }).click()
+    await expect(page.getByPlaceholder('请输入登录账号')).toHaveValue('')
+    await expect(page.getByPlaceholder('请输入登录密码')).toHaveValue('')
+  }
 })
 
 test('买家可以通过登录页进入商城', async ({ page }) => {
@@ -101,7 +154,7 @@ test('买家可以通过登录页进入商城', async ({ page }) => {
   await page.goto('/login')
   await page.getByPlaceholder('请输入登录账号').fill('buyer')
   await page.getByPlaceholder('请输入登录密码').fill('password123')
-  await page.getByRole('button', { name: '开启购物之旅' }).click()
+  await page.getByRole('button', { name: '登录', exact: true }).click()
 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByPlaceholder(/搜一搜/)).toBeVisible()
